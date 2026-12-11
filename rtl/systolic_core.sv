@@ -18,10 +18,13 @@ module systolic_core #(
     output logic [COLS*ACC_W-1:0]  out_c
 );
     // Grid interconnect. Index [k][j] = signals leaving PE(k, j).
+    // a_q of the last column and w_q of the last row drive nothing by design.
+    /* verilator lint_off UNUSEDSIGNAL */
     logic [DATA_W-1:0] a_q [ROWS][COLS];
+    logic [DATA_W-1:0] w_q [ROWS][COLS];
+    /* verilator lint_on UNUSEDSIGNAL */
     logic              v_q [ROWS][COLS];
     logic [ACC_W-1:0]  p_q [ROWS][COLS];
-    logic [DATA_W-1:0] w_q [ROWS][COLS];
 
     // Skewed row inputs feeding column 0 (valid travels with the data).
     logic [DATA_W-1:0] sk_a [ROWS];

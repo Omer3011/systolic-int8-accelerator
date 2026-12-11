@@ -1,7 +1,19 @@
-MUTANT unsigned_mult: killed
-MUTANT no_valid_gate: killed
-MUTANT acc_16bit: killed
-MUTANT skew_off_by_one: killed
-MUTANT deskew_reversed: killed
-MUTANT valid_from_bottom_left: killed
+MUTANT unsigned_mult: killed -- AssertionError: vector 16: got (-127, 1, 16512, -128) expected (-127, 1, 16256, -128)
+MUTANT no_valid_gate: killed -- AssertionError: vector 3: got (-128, 0, 16384, -128) expected (-128, 0, 0, -128)
+MUTANT acc_16bit: killed -- AssertionError: vector 8: got (-128, 1, 16383, -128) expected (-128, 1, -2147467265, -128)
+MUTANT skew_off_by_one: killed -- AssertionError: cycle 11: out_valid 0 != model 1
+MUTANT deskew_reversed: killed -- AssertionError: cycle 8: out_c [113, 0, 0, 0] != model [0, 0, 0, 0]
+MUTANT valid_from_bottom_left: killed -- AssertionError: cycle 8: out_valid 1 != model 0
+MUTANT sram_write_first: killed -- AssertionError: assert 2694409554 == 1145324612
+MUTANT acc_no_first_clear: killed -- AssertionError: cycle 105: host_rdata 0xffffee7d != model 0x31
+MUTANT acc_no_rmw: killed -- AssertionError: cycle 213: host_rdata 0xfffff505 != model 0xffffae33
+MUTANT drain_mid_short: killed -- AssertionError: cycle 176: core_w_load 1 != model 0
+MUTANT drain_last_short: killed -- AssertionError: cycle 30: busy
+MUTANT weight_order: killed -- AssertionError: cycle 33: host_rdata 0xffffdfd1 != model 0xffffee4c
+MUTANT act_base_stuck: killed -- AssertionError: cycle 213: host_rdata 0xffffb83a != model 0xffffae33
+MUTANT out_base_stuck: killed -- AssertionError: cycle 313: host_rdata 0x0 != model 0xffffb8e4
+MUTANT write_while_busy: killed -- AssertionError: cycle 136: host_rdata 0x487f != model 0xa19
+MUTANT start_while_busy: killed -- AssertionError: cycle 59: perf_cycles 0 != model 15
+MUTANT perf_counts_idle: killed -- AssertionError: cycle 1: perf_cycles 1 != model 0
+MUTANT acc_bank_select: killed -- AssertionError: cycle 33: host_rdata 0xffffde59 != model 0xffffee4c
 surviving mutants: 0

@@ -8,11 +8,11 @@ mkdir -p results
 step() { echo; echo "######## $*"; }
 
 step "environment";        bash scripts/check_env.sh
-step "lint (3 tools)";     bash scripts/lint.sh pe && bash scripts/lint.sh systolic_core
-step "python models";      python -m pytest tb/test_models.py -q -p no:cacheprovider 2>&1 | tee results/models.log
+step "lint (3 tools)";     bash scripts/lint.sh
+step "python models";      python -m pytest tb/test_models.py tb/test_accel_model.py -q -p no:cacheprovider 2>&1 | tee results/models.log
 step "RTL: verilator";     SIM=verilator ARRAY_SIZES=4x4,8x8,16x16,3x5 python -m pytest tb/run_rtl.py -q -s -p no:cacheprovider 2>&1 \
-                             | grep -E "TESTS=|\*\* test_|checked|bit-exact|utilization|latency|passed|failed" | tee results/rtl_verilator.log
-step "RTL: icarus";        SIM=icarus ARRAY_SIZES=4x4,8x8,3x5 CORE_NGEMM=200 python -m pytest tb/run_rtl.py -q -s -p no:cacheprovider 2>&1 \
+                             | grep -E "TESTS=|\*\* test_|checked|bit-exact|utilization|latency|collisions|capacity:|while busy|ok$|passed|failed" | tee results/rtl_verilator.log
+step "RTL: icarus";        SIM=icarus ARRAY_SIZES=4x4,8x8,3x5 CORE_NGEMM=200 ACCEL_NJOBS=20 python -m pytest tb/run_rtl.py -q -s -p no:cacheprovider 2>&1 \
                              | grep -E "TESTS=|\*\* test_|checked|bit-exact|passed|failed" | tee results/rtl_icarus.log
 step "mutation check";     bash scripts/mutation_check.sh 2>&1 | tee results/mutation.log
 step "waveform";           WAVES=1 TEST_FILTER=test_directed ARRAY_SIZES=4x4 AIACC_BUILD=/tmp/aiacc_waves \

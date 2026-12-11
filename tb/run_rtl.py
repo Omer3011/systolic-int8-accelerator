@@ -74,6 +74,22 @@ def test_pe_rtl():
     run("pe", ["pe.sv"], "test_pe")
 
 
+def test_sram_rtl():
+    run("sram_sdp", ["sram_sdp.sv"], "test_sram")
+
+
+ACCEL_SRC = ["pe.sv", "delay_line.sv", "systolic_core.sv", "sram_sdp.sv", "accel_top.sv"]
+
+
+@pytest.mark.parametrize("rows,cols", _sizes(), ids=lambda v: str(v))
+def test_accel_rtl(rows, cols):
+    depth = int(os.environ.get("ACCEL_DEPTH", "256"))
+    p = {"ROWS": rows, "COLS": cols, "ACT_DEPTH": depth, "W_DEPTH": depth, "ACC_DEPTH": depth}
+    run("accel_top", ACCEL_SRC, "test_accel", params=p,
+        env={**p, "ACCEL_NJOBS": os.environ.get("ACCEL_NJOBS", "60")},
+        tag=f"_{rows}x{cols}")
+
+
 @pytest.mark.parametrize("rows,cols", _sizes(), ids=lambda v: str(v))
 def test_core_rtl(rows, cols):
     n = os.environ.get("CORE_NGEMM", "1000" if (rows, cols) == (4, 4) else "300")
