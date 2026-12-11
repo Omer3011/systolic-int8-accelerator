@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+sim_build/
+build/
+*.vcd
+*.fst
+!docs/waves/*.vcd
+results/tmp/
