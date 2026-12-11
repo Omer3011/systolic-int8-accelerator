@@ -1,0 +1,51 @@
+    15.00ns INFO     cocotb.regression                  test_pe.test_reset_state passed
+  6960.00ns INFO     cocotb.pe                          corner vectors checked: 693
+  6960.00ns INFO     cocotb.regression                  test_pe.test_corners passed
+662345.00ns INFO     cocotb.pe                          exhaustive vectors checked: 65537
+662345.00ns INFO     cocotb.regression                  test_pe.test_exhaustive_products passed
+862360.00ns INFO     cocotb.pe                          random vectors checked: 20000
+862360.00ns INFO     cocotb.regression                  test_pe.test_random_all_inputs passed
+862485.00ns INFO     cocotb.regression                  test_pe.test_reset_midstream passed
+                                                        ** test_pe.test_reset_state           PASS          15.00           0.00      11007.00  **
+                                                        ** test_pe.test_corners               PASS        6945.00           0.08      85357.50  **
+                                                        ** test_pe.test_exhaustive_products   PASS      655385.00           7.91      82858.24  **
+                                                        ** test_pe.test_random_all_inputs     PASS      200015.00           2.47      80929.28  **
+                                                        ** test_pe.test_reset_midstream       PASS         125.00           0.00      70901.91  **
+                                                        ** TESTS=5 PASS=5 FAIL=0 SKIP=0                 862485.00          10.47      82382.75  **
+   255.00ns INFO     cocotb.regression                  test_core.test_idle_after_reset passed
+  1590.00ns INFO     cocotb.regression                  test_core.test_directed passed
+ 39265.00ns INFO     cocotb.systolic_core               200 random GEMM tiles bit-exact and cycle-exact; 3766 cycles simulated
+ 39265.00ns INFO     cocotb.regression                  test_core.test_random_gemms passed
+ 39550.00ns INFO     cocotb.regression                  test_core.test_reset_midstream passed
+ 40855.00ns INFO     cocotb.regression                  test_core.test_streaming_utilization passed
+                                                        ** test_core.test_idle_after_reset        PASS         255.00           0.01      20930.99  **
+                                                        ** test_core.test_directed                PASS        1335.00           0.08      16332.11  **
+                                                        ** test_core.test_random_gemms            PASS       37675.00           1.46      25728.69  **
+                                                        ** test_core.test_reset_midstream         PASS         285.00           0.01      25283.43  **
+                                                        ** test_core.test_streaming_utilization   PASS        1305.00           0.05      25079.38  **
+                                                        ** TESTS=5 PASS=5 FAIL=0 SKIP=0                      40855.00           1.63      25138.64  **
+   495.00ns INFO     cocotb.regression                  test_core.test_idle_after_reset passed
+  3030.00ns INFO     cocotb.regression                  test_core.test_directed passed
+ 78545.00ns INFO     cocotb.systolic_core               200 random GEMM tiles bit-exact and cycle-exact; 7550 cycles simulated
+ 78545.00ns INFO     cocotb.regression                  test_core.test_random_gemms passed
+ 79030.00ns INFO     cocotb.regression                  test_core.test_reset_midstream passed
+ 80855.00ns INFO     cocotb.regression                  test_core.test_streaming_utilization passed
+                                                        ** test_core.test_idle_after_reset        PASS         495.00           0.03      18511.70  **
+                                                        ** test_core.test_directed                PASS        2535.00           0.17      14903.65  **
+                                                        ** test_core.test_random_gemms            PASS       75515.00           4.38      17244.57  **
+                                                        ** test_core.test_reset_midstream         PASS         485.00           0.03      17511.58  **
+                                                        ** test_core.test_streaming_utilization   PASS        1825.00           0.11      16259.31  **
+                                                        ** TESTS=5 PASS=5 FAIL=0 SKIP=0                      80855.00           4.72      17132.84  **
+   255.00ns INFO     cocotb.regression                  test_core.test_idle_after_reset passed
+  1410.00ns INFO     cocotb.regression                  test_core.test_directed passed
+ 33345.00ns INFO     cocotb.systolic_core               200 random GEMM tiles bit-exact and cycle-exact; 3192 cycles simulated
+ 33345.00ns INFO     cocotb.regression                  test_core.test_random_gemms passed
+ 33600.00ns INFO     cocotb.regression                  test_core.test_reset_midstream passed
+ 34855.00ns INFO     cocotb.regression                  test_core.test_streaming_utilization passed
+                                                        ** test_core.test_idle_after_reset        PASS         255.00           0.01      24619.07  **
+                                                        ** test_core.test_directed                PASS        1155.00           0.07      16045.57  **
+                                                        ** test_core.test_random_gemms            PASS       31935.00           1.22      26132.05  **
+                                                        ** test_core.test_reset_midstream         PASS         255.00           0.01      25438.76  **
+                                                        ** test_core.test_streaming_utilization   PASS        1255.00           0.05      25139.26  **
+                                                        ** TESTS=5 PASS=5 FAIL=0 SKIP=0                      34855.00           1.37      25491.78  **
+4 passed in 22.81s

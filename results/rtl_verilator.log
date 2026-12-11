@@ -1,0 +1,111 @@
+    15.00ns INFO     cocotb.regression                  test_pe.test_reset_state passed
+  6960.00ns INFO     cocotb.pe                          corner vectors checked: 693
+  6960.00ns INFO     cocotb.regression                  test_pe.test_corners passed
+662345.00ns INFO     cocotb.pe                          exhaustive vectors checked: 65537
+662345.00ns INFO     cocotb.regression                  test_pe.test_exhaustive_products passed
+862360.00ns INFO     cocotb.pe                          random vectors checked: 20000
+862360.00ns INFO     cocotb.regression                  test_pe.test_random_all_inputs passed
+862485.00ns INFO     cocotb.regression                  test_pe.test_reset_midstream passed
+                                                        ** test_pe.test_reset_state           PASS          15.00           0.00      15893.99  **
+                                                        ** test_pe.test_corners               PASS        6945.00           0.04     173143.60  **
+                                                        ** test_pe.test_exhaustive_products   PASS      655385.00           3.75     174764.92  **
+                                                        ** test_pe.test_random_all_inputs     PASS      200015.00           1.18     169989.94  **
+                                                        ** test_pe.test_reset_midstream       PASS         125.00           0.00     104787.88  **
+                                                        ** TESTS=5 PASS=5 FAIL=0 SKIP=0                 862485.00           4.97     173462.61  **
+   255.00ns INFO     cocotb.regression                  test_core.test_idle_after_reset passed
+                                                            Identity, zeros, all-extreme, and a ramp; checks latency R+C-1 exactly.
+   490.00ns INFO     cocotb.systolic_core               identity: ok, latency 7 cycles
+   710.00ns INFO     cocotb.systolic_core               zero_w: ok, latency 7 cycles
+   930.00ns INFO     cocotb.systolic_core               zero_a: ok, latency 7 cycles
+  1150.00ns INFO     cocotb.systolic_core               neg_neg: ok, latency 7 cycles
+  1370.00ns INFO     cocotb.systolic_core               neg_pos: ok, latency 7 cycles
+  1590.00ns INFO     cocotb.systolic_core               ramp: ok, latency 7 cycles
+  1590.00ns INFO     cocotb.regression                  test_core.test_directed passed
+189085.00ns INFO     cocotb.systolic_core               1000 random GEMM tiles bit-exact and cycle-exact; 18748 cycles simulated
+189085.00ns INFO     cocotb.regression                  test_core.test_random_gemms passed
+189370.00ns INFO     cocotb.regression                  test_core.test_reset_midstream passed
+189370.00ns INFO     cocotb.regression                  running test_core.test_streaming_utilization (5/5)
+189505.00ns INFO     cocotb.systolic_core               R=4 C=4 M=1: 11 cycles, utilization 0.091
+189655.00ns INFO     cocotb.systolic_core               R=4 C=4 M=4: 14 cycles, utilization 0.286
+189925.00ns INFO     cocotb.systolic_core               R=4 C=4 M=16: 26 cycles, utilization 0.615
+190675.00ns INFO     cocotb.systolic_core               R=4 C=4 M=64: 74 cycles, utilization 0.865
+190675.00ns INFO     cocotb.regression                  test_core.test_streaming_utilization passed
+                                                        ** test_core.test_idle_after_reset        PASS         255.00           0.01      34770.36  **
+                                                        ** test_core.test_directed                PASS        1335.00           0.07      19250.64  **
+                                                        ** test_core.test_random_gemms            PASS      187495.00           4.60      40767.34  **
+                                                        ** test_core.test_reset_midstream         PASS         285.00           0.01      33484.39  **
+                                                        ** test_core.test_streaming_utilization   PASS        1305.00           0.03      39748.62  **
+                                                        ** TESTS=5 PASS=5 FAIL=0 SKIP=0                     190675.00           4.72      40388.95  **
+   495.00ns INFO     cocotb.regression                  test_core.test_idle_after_reset passed
+                                                            Identity, zeros, all-extreme, and a ramp; checks latency R+C-1 exactly.
+   930.00ns INFO     cocotb.systolic_core               identity: ok, latency 15 cycles
+  1350.00ns INFO     cocotb.systolic_core               zero_w: ok, latency 15 cycles
+  1770.00ns INFO     cocotb.systolic_core               zero_a: ok, latency 15 cycles
+  2190.00ns INFO     cocotb.systolic_core               neg_neg: ok, latency 15 cycles
+  2610.00ns INFO     cocotb.systolic_core               neg_pos: ok, latency 15 cycles
+  3030.00ns INFO     cocotb.systolic_core               ramp: ok, latency 15 cycles
+  3030.00ns INFO     cocotb.regression                  test_core.test_directed passed
+115615.00ns INFO     cocotb.systolic_core               300 random GEMM tiles bit-exact and cycle-exact; 11257 cycles simulated
+115615.00ns INFO     cocotb.regression                  test_core.test_random_gemms passed
+116100.00ns INFO     cocotb.regression                  test_core.test_reset_midstream passed
+116100.00ns INFO     cocotb.regression                  running test_core.test_streaming_utilization (5/5)
+116355.00ns INFO     cocotb.systolic_core               R=8 C=8 M=1: 23 cycles, utilization 0.043
+116665.00ns INFO     cocotb.systolic_core               R=8 C=8 M=8: 30 cycles, utilization 0.267
+117055.00ns INFO     cocotb.systolic_core               R=8 C=8 M=16: 38 cycles, utilization 0.421
+117925.00ns INFO     cocotb.systolic_core               R=8 C=8 M=64: 86 cycles, utilization 0.744
+117925.00ns INFO     cocotb.regression                  test_core.test_streaming_utilization passed
+                                                        ** test_core.test_idle_after_reset        PASS         495.00           0.02      31527.89  **
+                                                        ** test_core.test_directed                PASS        2535.00           0.11      22752.83  **
+                                                        ** test_core.test_random_gemms            PASS      112585.00           3.65      30881.96  **
+                                                        ** test_core.test_reset_midstream         PASS         485.00           0.02      29932.80  **
+                                                        ** test_core.test_streaming_utilization   PASS        1825.00           0.06      30634.17  **
+                                                        ** TESTS=5 PASS=5 FAIL=0 SKIP=0                     117925.00           3.85      30613.56  **
+   975.00ns INFO     cocotb.regression                  test_core.test_idle_after_reset passed
+                                                            Identity, zeros, all-extreme, and a ramp; checks latency R+C-1 exactly.
+  1810.00ns INFO     cocotb.systolic_core               identity: ok, latency 31 cycles
+  2630.00ns INFO     cocotb.systolic_core               zero_w: ok, latency 31 cycles
+  3450.00ns INFO     cocotb.systolic_core               zero_a: ok, latency 31 cycles
+  4270.00ns INFO     cocotb.systolic_core               neg_neg: ok, latency 31 cycles
+  5090.00ns INFO     cocotb.systolic_core               neg_pos: ok, latency 31 cycles
+  5910.00ns INFO     cocotb.systolic_core               ramp: ok, latency 31 cycles
+  5910.00ns INFO     cocotb.regression                  test_core.test_directed passed
+231375.00ns INFO     cocotb.systolic_core               300 random GEMM tiles bit-exact and cycle-exact; 22545 cycles simulated
+231375.00ns INFO     cocotb.regression                  test_core.test_random_gemms passed
+232260.00ns INFO     cocotb.regression                  test_core.test_reset_midstream passed
+232260.00ns INFO     cocotb.regression                  running test_core.test_streaming_utilization (5/5)
+232755.00ns INFO     cocotb.systolic_core               R=16 C=16 M=1: 47 cycles, utilization 0.021
+233385.00ns INFO     cocotb.systolic_core               R=16 C=16 M=16: 62 cycles, utilization 0.258
+234015.00ns INFO     cocotb.systolic_core               R=16 C=16 M=16: 62 cycles, utilization 0.258
+235125.00ns INFO     cocotb.systolic_core               R=16 C=16 M=64: 110 cycles, utilization 0.582
+235125.00ns INFO     cocotb.regression                  test_core.test_streaming_utilization passed
+                                                        ** test_core.test_idle_after_reset        PASS         975.00           0.04      22107.48  **
+                                                        ** test_core.test_directed                PASS        4935.00           0.26      18992.44  **
+                                                        ** test_core.test_random_gemms            PASS      225465.00          10.57      21338.84  **
+                                                        ** test_core.test_reset_midstream         PASS         885.00           0.04      21226.89  **
+                                                        ** test_core.test_streaming_utilization   PASS        2865.00           0.14      20987.71  **
+                                                        ** TESTS=5 PASS=5 FAIL=0 SKIP=0                     235125.00          11.05      21275.11  **
+   255.00ns INFO     cocotb.regression                  test_core.test_idle_after_reset passed
+                                                            Identity, zeros, all-extreme, and a ramp; checks latency R+C-1 exactly.
+   460.00ns INFO     cocotb.systolic_core               identity: ok, latency 7 cycles
+   650.00ns INFO     cocotb.systolic_core               zero_w: ok, latency 7 cycles
+   840.00ns INFO     cocotb.systolic_core               zero_a: ok, latency 7 cycles
+  1030.00ns INFO     cocotb.systolic_core               neg_neg: ok, latency 7 cycles
+  1220.00ns INFO     cocotb.systolic_core               neg_pos: ok, latency 7 cycles
+  1410.00ns INFO     cocotb.systolic_core               ramp: ok, latency 7 cycles
+  1410.00ns INFO     cocotb.regression                  test_core.test_directed passed
+ 49665.00ns INFO     cocotb.systolic_core               300 random GEMM tiles bit-exact and cycle-exact; 4824 cycles simulated
+ 49665.00ns INFO     cocotb.regression                  test_core.test_random_gemms passed
+ 49920.00ns INFO     cocotb.regression                  test_core.test_reset_midstream passed
+ 49920.00ns INFO     cocotb.regression                  running test_core.test_streaming_utilization (5/5)
+ 50045.00ns INFO     cocotb.systolic_core               R=3 C=5 M=1: 10 cycles, utilization 0.100
+ 50175.00ns INFO     cocotb.systolic_core               R=3 C=5 M=3: 12 cycles, utilization 0.250
+ 50435.00ns INFO     cocotb.systolic_core               R=3 C=5 M=16: 25 cycles, utilization 0.640
+ 51175.00ns INFO     cocotb.systolic_core               R=3 C=5 M=64: 73 cycles, utilization 0.877
+ 51175.00ns INFO     cocotb.regression                  test_core.test_streaming_utilization passed
+                                                        ** test_core.test_idle_after_reset        PASS         255.00           0.01      33547.16  **
+                                                        ** test_core.test_directed                PASS        1155.00           0.06      19081.69  **
+                                                        ** test_core.test_random_gemms            PASS       48255.00           1.23      39323.01  **
+                                                        ** test_core.test_reset_midstream         PASS         255.00           0.01      39402.60  **
+                                                        ** test_core.test_streaming_utilization   PASS        1255.00           0.03      41727.31  **
+                                                        ** TESTS=5 PASS=5 FAIL=0 SKIP=0                      51175.00           1.34      38315.89  **
+5 passed in 89.63s (0:01:29)

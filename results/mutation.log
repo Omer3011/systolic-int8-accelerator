@@ -1,0 +1,7 @@
+MUTANT unsigned_mult: killed
+MUTANT no_valid_gate: killed
+MUTANT acc_16bit: killed
+MUTANT skew_off_by_one: killed
+MUTANT deskew_reversed: killed
+MUTANT valid_from_bottom_left: killed
+surviving mutants: 0
