@@ -54,7 +54,8 @@ def fits(cfg: AccelConfig, mb: int, kb: int, nb: int) -> bool:
 def job_host_cycles(cfg: AccelConfig, mb: int, kb: int, nb: int) -> int:
     """Predicted host-port cycles of one job: writes + busy cycles + reads."""
     w, r = job_words(cfg, mb, kb, nb)
-    return w + accel_job_cycles(mb, ceil(kb / cfg.rows), ceil(nb / cfg.cols), cfg.rows, cfg.cols) + r
+    return w + accel_job_cycles(mb, ceil(kb / cfg.rows), ceil(nb / cfg.cols), cfg.rows, cfg.cols,
+                                cfg.dbuf, cfg.pipe_in) + r
 
 
 def _splits(total: int, size: int):

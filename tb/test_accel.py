@@ -7,7 +7,10 @@ top-level spec. Every cycle these are compared:
 Every job's result is also checked bit-exact against the NumPy golden GEMM, and
 CSR_PERF_CYCLES against the closed form accel_job_cycles().
 
-Env (set by tb/run_rtl.py): ROWS, COLS, ACT_DEPTH, W_DEPTH, ACC_DEPTH, ACCEL_NJOBS.
+CSR_PERF_CYCLES must equal the schedule recurrence accel_job_cycles() for the
+variant under test (DBUF: double-buffered weights, PIPE_IN: core input stage).
+
+Env (set by tb/run_rtl.py): ROWS, COLS, ACT_DEPTH, W_DEPTH, ACC_DEPTH, DBUF, PIPE_IN, ACCEL_NJOBS.
 """
 import os
 import random
@@ -20,7 +23,7 @@ from cocotb_common import start_clock_and_reset, sig
 from model.accel_model import AccelModel
 from model.driver import (AccelConfig, CapacityError, plan_gemm, accel_job_cycles, CSR_CTRL, CSR_M,
                           CSR_KT, CSR_NT, CSR_PERF_CYCLES, CSR_PERF_ACTIVE, CSR_ID, CSR_ACT_DEPTH,
-                          CSR_W_DEPTH, CSR_ACC_DEPTH, ID_MAGIC)
+                          CSR_W_DEPTH, CSR_ACC_DEPTH, CSR_FEATURES, ID_MAGIC)
 from model.golden import gemm_int8_int32, rand_int8
 
 PROBES = ["core_in_valid", "core_w_load", "core_out_valid", "acc_we", "perf_cycles", "perf_active"]
@@ -29,7 +32,8 @@ PROBES = ["core_in_valid", "core_w_load", "core_out_valid", "acc_we", "perf_cycl
 def _cfg():
     e = os.environ
     return AccelConfig(int(e["ROWS"]), int(e["COLS"]), int(e["ACT_DEPTH"]),
-                       int(e["W_DEPTH"]), int(e["ACC_DEPTH"]))
+                       int(e["W_DEPTH"]), int(e["ACC_DEPTH"]),
+                       dbuf=e.get("DBUF", "1") == "1", pipe_in=e.get("PIPE_IN", "1") == "1")
 
 
 class Host:
@@ -122,6 +126,7 @@ async def test_csrs_and_buffer_readback(dut):
     assert await h.read(cfg.csr(CSR_ACT_DEPTH)) == cfg.act_depth
     assert await h.read(cfg.csr(CSR_W_DEPTH)) == cfg.w_depth
     assert await h.read(cfg.csr(CSR_ACC_DEPTH)) == cfg.acc_depth
+    assert await h.read(cfg.csr(CSR_FEATURES)) == (int(cfg.pipe_in) << 1) | int(cfg.dbuf)
     for idx, v in ((CSR_M, 0x1234), (CSR_KT, 7), (CSR_NT, 0xFFFF)):
         await h.write(cfg.csr(idx), 0xABCD0000 | v)   # upper bits ignored
         assert await h.read(cfg.csr(idx)) == v
@@ -274,7 +279,7 @@ async def test_zero_size_job(dut):
 
 @cocotb.test()
 async def test_utilization(dut):
-    """Measured v1 utilization (core-active edges / busy edges) for multi-tile GEMMs."""
+    """Measured utilization (core-active edges / busy edges) for multi-tile GEMMs."""
     h = await setup(dut)
     cfg = h.cfg
     R, C = cfg.rows, cfg.cols
@@ -284,6 +289,6 @@ async def test_utilization(dut):
         Nt = max(1, min(4, cfg.acc_depth // M, cfg.w_depth // (Kt * R)))
         A, W = rand_int8(rng, (M, Kt * R)), rand_int8(rng, (Kt * R, Nt * C))
         job, cyc, act = await h.run_gemm(A, W)
-        assert cyc == accel_job_cycles(M, Kt, Nt, R, C)
-        dut._log.info(f"R={R} C={C} M={M} K={Kt * R} N={Nt * C}: {cyc} busy cycles, "
+        assert cyc == accel_job_cycles(M, Kt, Nt, R, C, cfg.dbuf, cfg.pipe_in)
+        dut._log.info(f"dbuf={int(cfg.dbuf)} pipe={int(cfg.pipe_in)} R={R} C={C} M={M} K={Kt * R} N={Nt * C}: {cyc} busy cycles, "
                       f"{act} active, utilization {act / cyc:.3f}, MACs/cycle {act * R * C / cyc:.2f}")

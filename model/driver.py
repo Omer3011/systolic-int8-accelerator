@@ -39,6 +39,7 @@ CSR_ID = 6           # R: {16'hA1CC, COLS[7:0], ROWS[7:0]}
 CSR_ACT_DEPTH = 7
 CSR_W_DEPTH = 8
 CSR_ACC_DEPTH = 9
+CSR_FEATURES = 10    # R: bit0 DBUF (double-buffered weights), bit1 PIPE_IN (core input register stage)
 ID_MAGIC = 0xA1CC
 CNT_MAX = (1 << 16) - 1
 
@@ -60,6 +61,8 @@ class AccelConfig:
     w_depth: int = 1024
     acc_depth: int = 1024
     host_aw: int = 20
+    dbuf: bool = True      # RTL parameter DBUF
+    pipe_in: bool = True   # RTL parameter PIPE_IN
 
     def __post_init__(self):
         for d in (self.act_depth, self.w_depth, self.acc_depth):
@@ -118,8 +121,8 @@ def to_int32(word: int) -> int:
     return word - (1 << 32) if word >> 31 else word
 
 
-def accel_job_cycles(M: int, Kt: int, Nt: int, rows: int, cols: int) -> int:
-    """Closed form for CSR_PERF_CYCLES (v1 controller, spec section 4.4).
+def accel_job_cycles_v1(M: int, Kt: int, Nt: int, rows: int, cols: int) -> int:
+    """Closed form of the v1 schedule (dbuf=False, pipe_in=False), spec section 4.4.
 
     Every tile: R load edges + M stream edges. Between tiles: a drain of
     max(R+C-2, 1) edges (the earliest legal next weight load). After the last
@@ -130,6 +133,46 @@ def accel_job_cycles(M: int, Kt: int, Nt: int, rows: int, cols: int) -> int:
         return 0
     T = Kt * Nt
     return T * (rows + M) + (T - 1) * max(rows + cols - 2, 1) + (rows + cols + 1)
+
+
+def accel_job_cycles(M: int, Kt: int, Nt: int, rows: int, cols: int,
+                     dbuf: bool = True, pipe_in: bool = True) -> int:
+    """CSR_PERF_CYCLES of one job: the controller schedule as a recurrence over tiles.
+
+    Edge 0 = the start edge. For tile t (bank t % NB, NB = 2 if dbuf else 1):
+        Y_t  edge the load engine commits to loading t   (Y_0 = 0)
+             = max(X_{t-1}, E_{t-NB} + D)                 D = max(R+C-2, 1)
+        X_t  = Y_t + R                                   last weight-row read
+        Z_t  edge the stream engine commits to t          (Z_0 = X_0)
+             = max(E_{t-1}, X_t), or max(E_{t-1}+1, X_t) when M == 1
+        E_t  = Z_t + M                                   last activation-row read
+    busy edges = E_{T-1} + R + C + 1 + pipe_in.
+    With dbuf=False, pipe_in=False this equals accel_job_cycles_v1 exactly.
+    """
+    if min(M, Kt, Nt) == 0:
+        return 0
+    R, C = rows, cols
+    NB = 2 if dbuf else 1
+    D = max(R + C - 2, 1)
+    T = Kt * Nt
+    E = []
+    X_prev = E_prev = None
+    for t in range(T):
+        if t == 0:
+            Y = 0
+        else:
+            Y = X_prev
+            if t >= NB:
+                Y = max(Y, E[t - NB] + D)
+        X = Y + R
+        if t == 0:
+            Z = X
+        else:
+            Z = max(E_prev + (1 if M == 1 else 0), X)
+        E_t = Z + M
+        E.append(E_t)
+        X_prev, E_prev = X, E_t
+    return E[-1] + R + C + 1 + int(pipe_in)
 
 
 @dataclass
@@ -150,7 +193,8 @@ class GemmJob:
 
     @property
     def expected_cycles(self):
-        return accel_job_cycles(self.M, self.Kt, self.Nt, self.cfg.rows, self.cfg.cols)
+        return accel_job_cycles(self.M, self.Kt, self.Nt, self.cfg.rows, self.cfg.cols,
+                                self.cfg.dbuf, self.cfg.pipe_in)
 
     def assemble(self, words) -> np.ndarray:
         """Turn the ACC words read back (in result_addrs order) into C (M x N)."""

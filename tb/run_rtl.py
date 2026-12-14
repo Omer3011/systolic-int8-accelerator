@@ -70,8 +70,9 @@ def run(top, sources, test_module, params=None, env=None, tag=""):
     return results
 
 
-def test_pe_rtl():
-    run("pe", ["pe.sv"], "test_pe")
+@pytest.mark.parametrize("wbanks", [1, 2])
+def test_pe_rtl(wbanks):
+    run("pe", ["pe.sv"], "test_pe", params={"WBANKS": wbanks}, env={"WBANKS": wbanks}, tag=f"_wb{wbanks}")
 
 
 def test_sram_rtl():
@@ -81,22 +82,30 @@ def test_sram_rtl():
 ACCEL_SRC = ["pe.sv", "delay_line.sv", "systolic_core.sv", "sram_sdp.sv", "accel_top.sv"]
 
 
+def _variants():
+    """ACCEL_VARIANTS="11,00": (DBUF, PIPE_IN) pairs; 11 = optimized (default RTL), 00 = v1."""
+    return [(int(v[0]), int(v[1])) for v in os.environ.get("ACCEL_VARIANTS", "11,00").split(",")]
+
+
+@pytest.mark.parametrize("dbuf,pipe", _variants(), ids=lambda v: str(v))
 @pytest.mark.parametrize("rows,cols", _sizes(), ids=lambda v: str(v))
-def test_accel_rtl(rows, cols):
+def test_accel_rtl(rows, cols, dbuf, pipe):
     depth = int(os.environ.get("ACCEL_DEPTH", "256"))
-    p = {"ROWS": rows, "COLS": cols, "ACT_DEPTH": depth, "W_DEPTH": depth, "ACC_DEPTH": depth}
+    p = {"ROWS": rows, "COLS": cols, "ACT_DEPTH": depth, "W_DEPTH": depth, "ACC_DEPTH": depth,
+         "DBUF": dbuf, "PIPE_IN": pipe}
     run("accel_top", ACCEL_SRC, "test_accel", params=p,
         env={**p, "ACCEL_NJOBS": os.environ.get("ACCEL_NJOBS", "60")},
-        tag=f"_{rows}x{cols}")
+        tag=f"_{rows}x{cols}_d{dbuf}p{pipe}")
 
 
+@pytest.mark.parametrize("wbanks", [1, 2])
 @pytest.mark.parametrize("rows,cols", _sizes(), ids=lambda v: str(v))
-def test_core_rtl(rows, cols):
+def test_core_rtl(rows, cols, wbanks):
     n = os.environ.get("CORE_NGEMM", "1000" if (rows, cols) == (4, 4) else "300")
     run("systolic_core", ["pe.sv", "delay_line.sv", "systolic_core.sv"], "test_core",
-        params={"ROWS": rows, "COLS": cols},
-        env={"ROWS": rows, "COLS": cols, "CORE_NGEMM": n},
-        tag=f"_{rows}x{cols}")
+        params={"ROWS": rows, "COLS": cols, "WBANKS": wbanks},
+        env={"ROWS": rows, "COLS": cols, "WBANKS": wbanks, "CORE_NGEMM": n},
+        tag=f"_{rows}x{cols}_wb{wbanks}")
 
 
 def _bench_sizes():
@@ -108,7 +117,9 @@ def _bench_sizes():
 @pytest.mark.parametrize("rows,cols", _bench_sizes(), ids=lambda v: str(v))
 def test_bench_rtl(rows, cols):
     """Phase 6 benchmark at the synthesized buffer depth (1024); writes results/bench/rtl_RxC.json."""
-    p = {"ROWS": rows, "COLS": cols, "ACT_DEPTH": 1024, "W_DEPTH": 1024, "ACC_DEPTH": 1024}
+    v = os.environ.get("BENCH_VARIANT", "d1p1")          # d<DBUF>p<PIPE_IN>
+    p = {"ROWS": rows, "COLS": cols, "ACT_DEPTH": 1024, "W_DEPTH": 1024, "ACC_DEPTH": 1024,
+         "DBUF": int(v[1]), "PIPE_IN": int(v[3])}
     run("accel_top", ACCEL_SRC, "bench_accel", params=p,
         env={**p, "BENCH_SIZES": os.environ.get("BENCH_SIZES", "64,128,256")},
-        tag=f"_{rows}x{cols}_d1024")
+        tag=f"_{rows}x{cols}_d1024_{v}")

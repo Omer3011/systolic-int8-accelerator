@@ -119,7 +119,7 @@ def test_weight_load_places_weights():
     Wt = np.arange(R * C).reshape(R, C) - 7
     core = WSCoreModel(R, C)
     core.load_weights(Wt)
-    assert np.array_equal(core.pe_w, Wt)
+    assert np.array_equal(core.pe_w[0], Wt)
 
 
 def test_weight_load_while_busy_rejected():

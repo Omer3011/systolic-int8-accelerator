@@ -10,9 +10,10 @@ blocks are added on the host (INT32 wrap). Measured per GEMM:
     host cycles     = clocks from the first write to the last ACC read, all jobs
 Checks: result bit-exact vs NumPy; every PERF_CYCLES equals the closed form;
 measured host cycles equal the planner's prediction exactly.
-Writes results/bench/rtl_<R>x<C>.json.
+Writes results/bench/rtl_<R>x<C>_d<DBUF>p<PIPE_IN>.json (Phase 6 files without the suffix
+are the v1 RTL baseline).
 
-Env: ROWS, COLS, ACT_DEPTH, W_DEPTH, ACC_DEPTH, BENCH_SIZES (default "64,128,256").
+Env: ROWS, COLS, ACT_DEPTH, W_DEPTH, ACC_DEPTH, DBUF, PIPE_IN, BENCH_SIZES (default "64,128,256").
 """
 import json
 import os
@@ -33,7 +34,8 @@ CLK_NS = 10
 
 def _cfg():
     e = os.environ
-    return AccelConfig(int(e["ROWS"]), int(e["COLS"]), int(e["ACT_DEPTH"]), int(e["W_DEPTH"]), int(e["ACC_DEPTH"]))
+    return AccelConfig(int(e["ROWS"]), int(e["COLS"]), int(e["ACT_DEPTH"]), int(e["W_DEPTH"]), int(e["ACC_DEPTH"]),
+                       dbuf=e.get("DBUF", "1") == "1", pipe_in=e.get("PIPE_IN", "1") == "1")
 
 
 def _now():
@@ -105,7 +107,7 @@ async def bench_gemms(dut):
         assert np.array_equal(C, gemm_int8_int32(A, W)), f"GEMM {n}^3 mismatch"
         assert host == predicted, f"host cycles {host} != predicted {predicted}"
         macs = M * K * N
-        row = {"rows": cfg.rows, "cols": cfg.cols, "M": M, "K": K, "N": N, "macs": macs,
+        row = {"rows": cfg.rows, "cols": cfg.cols, "variant": f"d{int(cfg.dbuf)}p{int(cfg.pipe_in)}", "M": M, "K": K, "N": N, "macs": macs,
                "block_shape_mkn": list(shape), "jobs": len(blocks),
                "compute_cycles": compute, "active_cycles": active, "host_cycles": host,
                "utilization_compute": round(macs / (compute * cfg.rows * cfg.cols), 4),
@@ -118,4 +120,4 @@ async def bench_gemms(dut):
                       f"end-to-end {host} cyc ({row['macs_per_cycle_end_to_end']} MACs/cyc), bit-exact")
     out = Path(ROOT) / "results" / "bench"
     out.mkdir(parents=True, exist_ok=True)
-    (out / f"rtl_{cfg.rows}x{cfg.cols}.json").write_text(json.dumps(rows, indent=1) + "\n", encoding="utf-8")
+    (out / f"rtl_{cfg.rows}x{cfg.cols}_d{int(cfg.dbuf)}p{int(cfg.pipe_in)}.json").write_text(json.dumps(rows, indent=1) + "\n", encoding="utf-8")

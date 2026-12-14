@@ -23,10 +23,19 @@ mkdir -p results
   if [ $# -eq 0 ]; then
     for RC in 1x1 3x5 8x8 12x3 16x16; do
       R=${RC%x*}; C=${RC#*x}
-      echo "== verilator --lint-only -Wall (accel_top ROWS=$R COLS=$C)"
-      verilator --lint-only -Wall -Wno-DECLFILENAME --top-module accel_top -GROWS="$R" -GCOLS="$C" "${SRC[@]}"
-      echo "== yosys hierarchy (accel_top ROWS=$R COLS=$C)"
-      yosys -q -p "read_verilog -sv ${SRC[*]}; chparam -set ROWS $R -set COLS $C accel_top; hierarchy -check -top accel_top; proc; check -assert"
+      for V in 11 00 10 01; do   # (DBUF, PIPE_IN)
+        D=${V:0:1}; P=${V:1:1}
+        echo "== verilator --lint-only -Wall (accel_top ROWS=$R COLS=$C DBUF=$D PIPE_IN=$P)"
+        verilator --lint-only -Wall -Wno-DECLFILENAME --top-module accel_top -GROWS="$R" -GCOLS="$C" -GDBUF="$D" -GPIPE_IN="$P" "${SRC[@]}"
+        echo "== yosys hierarchy (accel_top ROWS=$R COLS=$C DBUF=$D PIPE_IN=$P)"
+        yosys -q -p "read_verilog -sv ${SRC[*]}; chparam -set ROWS $R -set COLS $C -set DBUF $D -set PIPE_IN $P accel_top; hierarchy -check -top accel_top; proc; check -assert"
+        echo "OK"
+      done
+    done
+    for WB in 1 2; do
+      echo "== verilator --lint-only -Wall (pe WBANKS=$WB, systolic_core 3x5 WBANKS=$WB)"
+      verilator --lint-only -Wall -Wno-DECLFILENAME --top-module pe -GWBANKS="$WB" "${SRC[@]}"
+      verilator --lint-only -Wall -Wno-DECLFILENAME --top-module systolic_core -GROWS=3 -GCOLS=5 -GWBANKS="$WB" "${SRC[@]}"
       echo "OK"
     done
   fi

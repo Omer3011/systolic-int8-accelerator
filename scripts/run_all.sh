@@ -10,7 +10,7 @@ step() { echo; echo "######## $*"; }
 step "environment";        bash scripts/check_env.sh
 step "lint (3 tools)";     bash scripts/lint.sh
 step "python models";      python -m pytest tb/test_models.py tb/test_accel_model.py tb/test_blocking.py -q -p no:cacheprovider 2>&1 | tee results/models.log
-step "RTL: verilator";     SIM=verilator ARRAY_SIZES=4x4,8x8,12x12,16x16,3x5 python -m pytest tb/run_rtl.py -q -s -p no:cacheprovider 2>&1 \
+step "RTL: verilator";     SIM=verilator ARRAY_SIZES=4x4,8x8,12x12,16x16,3x5,1x4 python -m pytest tb/run_rtl.py -q -s -p no:cacheprovider 2>&1 \
                              | grep -E "TESTS=|\*\* test_|checked|bit-exact|utilization|latency|collisions|capacity:|while busy|ok$|passed|failed" | tee results/rtl_verilator.log
 step "RTL: icarus";        SIM=icarus ARRAY_SIZES=4x4,8x8,3x5 CORE_NGEMM=200 ACCEL_NJOBS=20 python -m pytest tb/run_rtl.py -q -s -p no:cacheprovider 2>&1 \
                              | grep -E "TESTS=|\*\* test_|checked|bit-exact|passed|failed" | tee results/rtl_icarus.log

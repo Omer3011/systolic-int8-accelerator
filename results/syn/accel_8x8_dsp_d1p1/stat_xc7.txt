@@ -1,0 +1,364 @@
+
+8. Printing statistics.
+
+=== $paramod$01923d1abdbc89b866f2af5c8ff091162383c97a\delay_line ===
+
+   Number of wires:                  5
+   Number of wire bits:             32
+   Number of public wires:           5
+   Number of public wire bits:      32
+   Number of ports:                  4
+   Number of port bits:             22
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 10
+     FDRE                           10
+
+=== $paramod$1213d9a261bac914f359d02ef7f859631aed5220\delay_line ===
+
+   Number of wires:                 11
+   Number of wire bits:            290
+   Number of public wires:          11
+   Number of public wire bits:     290
+   Number of ports:                  4
+   Number of port bits:             66
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                224
+     FDRE                          224
+
+=== $paramod$1f573797d933e9cdb78cc90c3221d6e2da85d394\delay_line ===
+
+   Number of wires:                  5
+   Number of wire bits:             67
+   Number of public wires:           5
+   Number of public wire bits:      67
+   Number of ports:                  4
+   Number of port bits:             66
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                  0
+
+=== $paramod$3561383784f5cc4be82963dc29c96b17193ab1ce\delay_line ===
+
+   Number of wires:                  7
+   Number of wire bits:             52
+   Number of public wires:           7
+   Number of public wire bits:      52
+   Number of ports:                  4
+   Number of port bits:             22
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 30
+     FDRE                           30
+
+=== $paramod$44505f0beacc25ee8fe300ff8dc335b1b7a5da8d\delay_line ===
+
+   Number of wires:                  6
+   Number of wire bits:             42
+   Number of public wires:           6
+   Number of public wire bits:      42
+   Number of ports:                  4
+   Number of port bits:             22
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 20
+     FDRE                           20
+
+=== $paramod$497a74648842204804211c373269b4df4bb8b823\sram_sdp ===
+
+   Number of wires:                 13
+   Number of wire bits:            303
+   Number of public wires:           7
+   Number of public wire bits:      87
+   Number of ports:                  7
+   Number of port bits:             87
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                  1
+     RAMB36E1                        1
+
+=== $paramod$50886d4a8a6e503a373bceee3ca032d13cc774c2\delay_line ===
+
+   Number of wires:                  5
+   Number of wire bits:             23
+   Number of public wires:           5
+   Number of public wire bits:      23
+   Number of ports:                  4
+   Number of port bits:             22
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                  0
+
+=== $paramod$644b907e5010d0bd5a05794a8a23f1dcae58d778\delay_line ===
+
+   Number of wires:                  5
+   Number of wire bits:             98
+   Number of public wires:           5
+   Number of public wire bits:      98
+   Number of ports:                  4
+   Number of port bits:             66
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 32
+     FDRE                           32
+
+=== $paramod$80f050f5870b3b600a77864212fbb69346ab6149\delay_line ===
+
+   Number of wires:                  6
+   Number of wire bits:            130
+   Number of public wires:           6
+   Number of public wire bits:     130
+   Number of ports:                  4
+   Number of port bits:             66
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 64
+     FDRE                           64
+
+=== $paramod$81c381d4ef37347ebfe653d0ccb4b790344218b1\delay_line ===
+
+   Number of wires:                  9
+   Number of wire bits:             72
+   Number of public wires:           9
+   Number of public wire bits:      72
+   Number of ports:                  4
+   Number of port bits:             22
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 50
+     FDRE                           50
+
+=== $paramod$8ea9a6b27595fe91dac044c14a58a0bb076844e8\systolic_core ===
+
+   Number of wires:                810
+   Number of wire bits:           7975
+   Number of public wires:         810
+   Number of public wire bits:    7975
+   Number of ports:                 10
+   Number of port bits:            391
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 80
+     $paramod$01923d1abdbc89b866f2af5c8ff091162383c97a\delay_line      1
+     $paramod$1213d9a261bac914f359d02ef7f859631aed5220\delay_line      1
+     $paramod$1f573797d933e9cdb78cc90c3221d6e2da85d394\delay_line      1
+     $paramod$3561383784f5cc4be82963dc29c96b17193ab1ce\delay_line      1
+     $paramod$44505f0beacc25ee8fe300ff8dc335b1b7a5da8d\delay_line      1
+     $paramod$50886d4a8a6e503a373bceee3ca032d13cc774c2\delay_line      1
+     $paramod$644b907e5010d0bd5a05794a8a23f1dcae58d778\delay_line      1
+     $paramod$80f050f5870b3b600a77864212fbb69346ab6149\delay_line      1
+     $paramod$81c381d4ef37347ebfe653d0ccb4b790344218b1\delay_line      1
+     $paramod$a255b05582518b0984b552c0aadeceac4d39d77e\delay_line      1
+     $paramod$bc92ef3879847632694dd7bf640ee34a1a76b774\pe     64
+     $paramod$c8187e9af0f46bf7da1f388916b929e457a022bc\delay_line      1
+     $paramod$d1051bce5b6b800c726525c077eed228a5470988\delay_line      1
+     $paramod$e20892f8bf327bdaaad1f901fcc5de7b92acf79e\delay_line      1
+     $paramod$e42024f3ae625b7ce7a840f744fcd6bc700a2c63\delay_line      1
+     $paramod$edb6509416f1eaf1193c656d4062c7852d8f97a8\delay_line      1
+     $paramod$f35b06609a6503d8c814602bef6ede660314032a\delay_line      1
+
+=== $paramod$a255b05582518b0984b552c0aadeceac4d39d77e\delay_line ===
+
+   Number of wires:                 10
+   Number of wire bits:             82
+   Number of public wires:          10
+   Number of public wire bits:      82
+   Number of ports:                  4
+   Number of port bits:             22
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 60
+     FDRE                           60
+
+=== $paramod$bc92ef3879847632694dd7bf640ee34a1a76b774\pe ===
+
+   Number of wires:                 44
+   Number of wire bits:            177
+   Number of public wires:          18
+   Number of public wire bits:     136
+   Number of ports:                 16
+   Number of port bits:            120
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 68
+     DSP48E1                         1
+     FDRE                           26
+     LUT2                            1
+     LUT4                           32
+     MUXF7                           8
+
+=== $paramod$c8187e9af0f46bf7da1f388916b929e457a022bc\delay_line ===
+
+   Number of wires:                  8
+   Number of wire bits:            194
+   Number of public wires:           8
+   Number of public wire bits:     194
+   Number of ports:                  4
+   Number of port bits:             66
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                128
+     FDRE                          128
+
+=== $paramod$d1051bce5b6b800c726525c077eed228a5470988\delay_line ===
+
+   Number of wires:                  9
+   Number of wire bits:            226
+   Number of public wires:           9
+   Number of public wire bits:     226
+   Number of ports:                  4
+   Number of port bits:             66
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                160
+     FDRE                          160
+
+=== $paramod$e20892f8bf327bdaaad1f901fcc5de7b92acf79e\delay_line ===
+
+   Number of wires:                 11
+   Number of wire bits:             92
+   Number of public wires:          11
+   Number of public wire bits:      92
+   Number of ports:                  4
+   Number of port bits:             22
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 70
+     FDRE                           70
+
+=== $paramod$e42024f3ae625b7ce7a840f744fcd6bc700a2c63\delay_line ===
+
+   Number of wires:                  8
+   Number of wire bits:             62
+   Number of public wires:           8
+   Number of public wire bits:      62
+   Number of ports:                  4
+   Number of port bits:             22
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 40
+     FDRE                           40
+
+=== $paramod$edb6509416f1eaf1193c656d4062c7852d8f97a8\delay_line ===
+
+   Number of wires:                 10
+   Number of wire bits:            258
+   Number of public wires:          10
+   Number of public wire bits:     258
+   Number of ports:                  4
+   Number of port bits:             66
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                192
+     FDRE                          192
+
+=== $paramod$f35b06609a6503d8c814602bef6ede660314032a\delay_line ===
+
+   Number of wires:                  7
+   Number of wire bits:            162
+   Number of public wires:           7
+   Number of public wire bits:     162
+   Number of ports:                  4
+   Number of port bits:             66
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:                 96
+     FDRE                           96
+
+=== accel_top ===
+
+   Number of wires:                625
+   Number of wire bits:           4804
+   Number of public wires:          78
+   Number of public wire bits:    1902
+   Number of ports:                 10
+   Number of port bits:             91
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               2266
+     $paramod$497a74648842204804211c373269b4df4bb8b823\sram_sdp     12
+     $paramod$8ea9a6b27595fe91dac044c14a58a0bb076844e8\systolic_core      1
+     BUFG                            1
+     CARRY4                        155
+     FDRE                          770
+     IBUF                           56
+     INV                            87
+     LUT2                          444
+     LUT3                          257
+     LUT4                           37
+     LUT5                           55
+     LUT6                          331
+     MUXF7                          17
+     MUXF8                           8
+     OBUF                           35
+
+=== design hierarchy ===
+
+   accel_top                         1
+     $paramod$497a74648842204804211c373269b4df4bb8b823\sram_sdp     12
+     $paramod$8ea9a6b27595fe91dac044c14a58a0bb076844e8\systolic_core      1
+       $paramod$01923d1abdbc89b866f2af5c8ff091162383c97a\delay_line      1
+       $paramod$1213d9a261bac914f359d02ef7f859631aed5220\delay_line      1
+       $paramod$1f573797d933e9cdb78cc90c3221d6e2da85d394\delay_line      1
+       $paramod$3561383784f5cc4be82963dc29c96b17193ab1ce\delay_line      1
+       $paramod$44505f0beacc25ee8fe300ff8dc335b1b7a5da8d\delay_line      1
+       $paramod$50886d4a8a6e503a373bceee3ca032d13cc774c2\delay_line      1
+       $paramod$644b907e5010d0bd5a05794a8a23f1dcae58d778\delay_line      1
+       $paramod$80f050f5870b3b600a77864212fbb69346ab6149\delay_line      1
+       $paramod$81c381d4ef37347ebfe653d0ccb4b790344218b1\delay_line      1
+       $paramod$a255b05582518b0984b552c0aadeceac4d39d77e\delay_line      1
+       $paramod$bc92ef3879847632694dd7bf640ee34a1a76b774\pe     64
+       $paramod$c8187e9af0f46bf7da1f388916b929e457a022bc\delay_line      1
+       $paramod$d1051bce5b6b800c726525c077eed228a5470988\delay_line      1
+       $paramod$e20892f8bf327bdaaad1f901fcc5de7b92acf79e\delay_line      1
+       $paramod$e42024f3ae625b7ce7a840f744fcd6bc700a2c63\delay_line      1
+       $paramod$edb6509416f1eaf1193c656d4062c7852d8f97a8\delay_line      1
+       $paramod$f35b06609a6503d8c814602bef6ede660314032a\delay_line      1
+
+   Number of wires:               4529
+   Number of wire bits:          29625
+   Number of public wires:        2246
+   Number of public wire bits:   21507
+   Number of ports:               1192
+   Number of port bits:           9910
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:               7793
+     BUFG                            1
+     CARRY4                        155
+     DSP48E1                        64
+     FDRE                         3610
+     IBUF                           56
+     INV                            87
+     LUT2                          508
+     LUT3                          257
+     LUT4                         2085
+     LUT5                           55
+     LUT6                          331
+     MUXF7                         529
+     MUXF8                           8
+     OBUF                           35
+     RAMB36E1                       12
+

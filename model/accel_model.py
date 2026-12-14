@@ -6,11 +6,14 @@ read-first read port each), the tile controller FSM, the WS core
 pipeline. Every register in rtl/accel_top.sv has a counterpart here.
 `step()` is one rising edge; `outputs()` is a function of state only.
 
-Controller timeline for one tile (e = first STREAM edge):
-    LOAD    R edges   WGT read issued; core w_load one edge later
-    STREAM  M edges   ACT read issued; core in_valid one edge later (rows e+1 .. e+M)
-    DRAIN   max(R+C-2,1) edges between tiles  -> next w_load at edge e+M+R+C-1 (earliest legal)
-            R+C+1 edges after the last tile  -> done rises with the last ACC write (edge e+M+R+C)
+Controller: a weight-load engine and an activation-stream engine (spec section 4.4).
+    load engine   R edges per tile: WGT read issued, core w_load (bank t % NB) one edge later
+    stream engine M edges per tile: ACT read issued, core in_valid (tag t % NB) one edge later
+    A load of tile t starts when tile t-NB finished streaming DRAIN_MID = max(R+C-2,1) edges ago;
+    a stream of tile t starts once its load has issued its last row (back-to-back if M > 1).
+    After the last tile: DRAIN_LAST = R+C+1+PIPE_IN edges, then done rises with the last ACC write.
+    NB = 1 (dbuf=False) gives the v1 schedule: load, stream, drain, load, ...
+    PIPE_IN adds one register stage between the SRAM read data / flags and the core.
 Output side: core row in state s -> ACC read at edge s (plus a capture stage) -> ACC write at edge s+1,
     acc[n*M+m] = (k == 0 ? 0 : acc[n*M+m]) + row   (32-bit wrap)
 """
@@ -23,9 +26,8 @@ import numpy as np
 from .cycle_model import WSCoreModel
 from .driver import (AccelConfig, REGION_CSR, REGION_ACT, REGION_WGT, REGION_ACC, CSR_CTRL, CSR_M,
                      CSR_KT, CSR_NT, CSR_PERF_CYCLES, CSR_PERF_ACTIVE, CSR_ID, CSR_ACT_DEPTH,
-                     CSR_W_DEPTH, CSR_ACC_DEPTH, ID_MAGIC, unpack_int8_words)
+                     CSR_W_DEPTH, CSR_ACC_DEPTH, CSR_FEATURES, ID_MAGIC, unpack_int8_words)
 
-S_IDLE, S_LOAD, S_STREAM, S_DRAIN = 0, 1, 2, 3
 M16 = 0xFFFF
 M32 = 0xFFFFFFFF
 
@@ -42,7 +44,6 @@ class AccelOutputs:
     acc_we: bool
     perf_cycles: int
     perf_active: int
-    state: int
 
 
 class _Sram:
@@ -59,22 +60,33 @@ class AccelModel:
     def __init__(self, cfg: AccelConfig):
         self.cfg = cfg
         R, C = cfg.rows, cfg.cols
+        self.NB = 2 if cfg.dbuf else 1
+        self.pipe = 1 if cfg.pipe_in else 0
         self.drain_mid = max(R + C - 2, 1)
-        self.drain_last = R + C + 1
+        self.drain_last = R + C + 1 + self.pipe
         self.act = _Sram(cfg.act_depth, cfg.act_banks, 1 << cfg.act_bb)
         self.wgt = _Sram(cfg.w_depth, cfg.w_banks, 1 << cfg.w_bb)
         self.acc = _Sram(cfg.acc_depth, cfg.acc_banks, 1 << cfg.acc_bb)
-        self.core = WSCoreModel(R, C)
+        self.core = WSCoreModel(R, C, self.NB)
         self.reset()
 
     def reset(self):
         """Synchronous reset: every register; SRAM contents and read data are kept (as in RTL)."""
         self.core.reset()
-        self.state = S_IDLE
-        self.cnt = self.k_t = self.n_t = 0
+        self.busy = self.done = False
+        self.l_on = self.s_on = self.l_all = self.s_all = self.fin_on = False
+        self.l_bank = self.s_bank = 0
+        self.l_cnt = self.s_cnt = self.fin_cnt = self.l_k = self.l_n = self.s_k = self.s_n = 0
+        self.inflight = self.ready = 0
+        self.dcnt = [0] * self.NB
         self.act_base = self.w_base = 0
-        self.done = False
-        self.core_in_valid = self.core_w_load = False
+        # flags aligned with SRAM read data (c1) and, with PIPE_IN, the core input stage (p):
+        # (in_valid, in_tag, w_load, w_bank)
+        self.c1 = (False, 0, False, 0)
+        self.p = (False, 0, False, 0)
+        if not hasattr(self, "p_a"):  # pipelined SRAM data registers: not reset (as in RTL)
+            self.p_a = [0] * (1 << self.cfg.act_bb)
+            self.p_w = [0] * (1 << self.cfg.w_bb)
         self.reg_m = self.reg_kt = self.reg_nt = 0
         self.perf_cycles = self.perf_active = 0
         self.out_m = self.out_k = self.out_base = 0
@@ -87,6 +99,17 @@ class AccelModel:
         self.rd_csr = 0
         self.rd_defined = False
 
+    def _core_flags(self):
+        return self.p if self.pipe else self.c1
+
+    @property
+    def core_in_valid(self):
+        return self._core_flags()[0]
+
+    @property
+    def core_w_load(self):
+        return self._core_flags()[2]
+
     # ------------------------------------------------------------- outputs
     def outputs(self) -> AccelOutputs:
         if self.rd_region == REGION_CSR:
@@ -97,19 +120,20 @@ class AccelModel:
             mem = {REGION_ACT: self.act, REGION_WGT: self.wgt, REGION_ACC: self.acc}[self.rd_region]
             rdata = int(mem.rdata[self.rd_bank]) & M32
         return AccelOutputs(
-            busy=self.state != S_IDLE, done=self.done, host_rvalid=self.host_rvalid, host_rdata=rdata,
+            busy=self.busy, done=self.done, host_rvalid=self.host_rvalid, host_rdata=rdata,
             core_in_valid=self.core_in_valid, core_w_load=self.core_w_load,
             core_out_valid=self.core.outputs().valid, acc_we=self.s1_valid,
-            perf_cycles=self.perf_cycles, perf_active=self.perf_active, state=self.state)
+            perf_cycles=self.perf_cycles, perf_active=self.perf_active)
 
     def _csr_value(self, idx: int) -> int:
         cfg = self.cfg
         return {
-            CSR_CTRL: (int(self.done) << 1) | int(self.state != S_IDLE),
+            CSR_CTRL: (int(self.done) << 1) | int(self.busy),
             CSR_M: self.reg_m, CSR_KT: self.reg_kt, CSR_NT: self.reg_nt,
             CSR_PERF_CYCLES: self.perf_cycles, CSR_PERF_ACTIVE: self.perf_active,
             CSR_ID: (ID_MAGIC << 16) | ((cfg.cols & 0xFF) << 8) | (cfg.rows & 0xFF),
             CSR_ACT_DEPTH: cfg.act_depth, CSR_W_DEPTH: cfg.w_depth, CSR_ACC_DEPTH: cfg.acc_depth,
+            CSR_FEATURES: (self.pipe << 1) | (self.NB - 1),
         }.get(idx, 0)
 
     # ---------------------------------------------------------------- edge
@@ -120,7 +144,7 @@ class AccelModel:
         region = (addr >> cfg.off_w) & 3
         off = addr & off_mask
         wdata &= M32
-        busy = self.state != S_IDLE
+        busy = self.busy
         csr_idx = off & 0xF
 
         def ent_bank(bb):
@@ -128,7 +152,6 @@ class AccelModel:
 
         start_req = we and region == REGION_CSR and csr_idx == CSR_CTRL and (wdata & 1) and not busy
         zero_job = self.reg_m == 0 or self.reg_kt == 0 or self.reg_nt == 0
-        last_tile = self.k_t == ((self.reg_kt - 1) & M16) and self.n_t == ((self.reg_nt - 1) & M16)
         core_out = self.core.outputs()
 
         # ---- SRAM read ports (busy: controller, idle: host). Read-first: before writes.
@@ -139,8 +162,8 @@ class AccelModel:
             return mem.rdata
 
         if busy:
-            act_rd = read(self.act, self.state == S_STREAM, self.act_base + self.cnt)
-            wgt_rd = read(self.wgt, self.state == S_LOAD, self.w_base + (R - 1) - self.cnt)
+            act_rd = read(self.act, self.s_on, self.act_base + self.s_cnt)
+            wgt_rd = read(self.wgt, self.l_on, self.w_base + (R - 1) - self.l_cnt)
             acc_rd = read(self.acc, core_out.valid, self.out_base + self.out_m)
         else:
             e_a, _ = ent_bank(cfg.act_bb)
@@ -161,10 +184,12 @@ class AccelModel:
             for j in range(C):
                 self.acc.mem[self.s1_addr & self.acc.mask, j] = (old[j] + int(self.s1_row[j])) & M32
 
-        # ---- core edge (inputs are the registered SRAM outputs)
-        in_a = np.array(unpack_int8_words(self.act.rdata, R), dtype=np.int64)
-        w_row = np.array(unpack_int8_words(self.wgt.rdata, C), dtype=np.int64)
-        self.core.step(in_valid=self.core_in_valid, in_a=in_a, w_load=self.core_w_load, w_row=w_row)
+        # ---- core edge (inputs: registered SRAM outputs, or the PIPE_IN stage)
+        a_src, w_src = (self.p_a, self.p_w) if self.pipe else (self.act.rdata, self.wgt.rdata)
+        iv, itag, wl, wbank = self._core_flags()
+        in_a = np.array(unpack_int8_words(a_src, R), dtype=np.int64)
+        w_row = np.array(unpack_int8_words(w_src, C), dtype=np.int64)
+        self.core.step(in_valid=iv, in_a=in_a, w_load=wl, w_row=w_row, sel=itag, w_bank=wbank)
 
         # ---- host read capture
         n_rvalid = bool(re)
@@ -194,42 +219,77 @@ class AccelModel:
             n_pc = (self.perf_cycles + 1) & M32 if busy else self.perf_cycles
             n_pa = (self.perf_active + 1) & M32 if self.core_in_valid else self.perf_active
 
-        # ---- controller FSM
-        st, cnt, k_t, n_t = self.state, self.cnt, self.k_t, self.n_t
-        act_base, w_base, done = self.act_base, self.w_base, self.done
-        n_in_valid = self.state == S_STREAM
-        n_w_load = self.state == S_LOAD
-        if self.state == S_IDLE:
+        # ---- controller: load engine + stream engine (mirrors rtl/accel_top.sv)
+        NB = self.NB
+        n = dict(busy=self.busy, done=self.done, l_on=self.l_on, s_on=self.s_on, l_all=self.l_all,
+                 s_all=self.s_all, fin_on=self.fin_on, l_bank=self.l_bank, s_bank=self.s_bank,
+                 l_cnt=self.l_cnt, s_cnt=self.s_cnt, fin_cnt=self.fin_cnt, l_k=self.l_k, l_n=self.l_n,
+                 s_k=self.s_k, s_n=self.s_n, inflight=self.inflight, ready=self.ready, dcnt=list(self.dcnt),
+                 act_base=self.act_base, w_base=self.w_base)
+        kt1, nt1, m1 = (self.reg_kt - 1) & M16, (self.reg_nt - 1) & M16, (self.reg_m - 1) & M16
+        l_last_row = self.l_on and self.l_cnt == R - 1
+        l_last_tile = self.l_k == kt1 and self.l_n == nt1
+        s_last_row = self.s_on and self.s_cnt == m1
+        s_last_tile = self.s_k == kt1 and self.s_n == nt1
+        w_ready = self.ready != 0 or l_last_row
+        nxt_lbank = (1 - self.l_bank) if NB == 2 else 0
+        l_go_cont = l_last_row and not l_last_tile and self.inflight < NB and self.dcnt[nxt_lbank] <= 1
+        l_go_idle = busy and not self.l_on and not self.l_all and self.inflight < NB and self.dcnt[self.l_bank] <= 1
+        s_go_cont = s_last_row and not s_last_tile and self.reg_m != 1 and w_ready
+        s_go_idle = busy and not self.s_on and not self.s_all and w_ready
+        if not busy:
             if start_req:
-                done = zero_job
-                cnt = k_t = n_t = act_base = w_base = 0
-                if not zero_job:
-                    st = S_LOAD
-        elif self.state == S_LOAD:
-            if self.cnt == R - 1:
-                st, cnt = S_STREAM, 0
-            else:
-                cnt = (self.cnt + 1) & M16
-        elif self.state == S_STREAM:
-            if self.cnt == ((self.reg_m - 1) & M16):
-                st, cnt = S_DRAIN, 0
-            else:
-                cnt = (self.cnt + 1) & M16
-        else:  # S_DRAIN
-            if self.cnt == (self.drain_last - 1 if last_tile else self.drain_mid - 1):
-                cnt = 0
-                if last_tile:
-                    st, done = S_IDLE, True
-                else:
-                    st = S_LOAD
-                    w_base = (self.w_base + R) & (cfg.w_depth - 1)
-                    if self.k_t == ((self.reg_kt - 1) & M16):
-                        k_t, n_t, act_base = 0, (self.n_t + 1) & M16, 0
+                n.update(done=zero_job, busy=not zero_job, l_on=not zero_job, inflight=0 if zero_job else 1,
+                         s_on=False, l_all=False, s_all=False, fin_on=False, l_bank=0, s_bank=0, l_cnt=0,
+                         s_cnt=0, fin_cnt=0, l_k=0, l_n=0, s_k=0, s_n=0, ready=0, act_base=0, w_base=0,
+                         dcnt=[0] * NB)
+        else:
+            if self.l_on:
+                if l_last_row:
+                    n["w_base"] = (self.w_base + R) & (cfg.w_depth - 1)
+                    n["l_bank"] = nxt_lbank
+                    if self.l_k == kt1:
+                        n["l_k"], n["l_n"] = 0, (self.l_n + 1) & M16
                     else:
-                        k_t = (self.k_t + 1) & M16
-                        act_base = (self.act_base + self.reg_m) & (cfg.act_depth - 1)
-            else:
-                cnt = (self.cnt + 1) & M16
+                        n["l_k"] = (self.l_k + 1) & M16
+                    n["l_cnt"], n["l_on"] = 0, l_go_cont
+                    if l_last_tile:
+                        n["l_all"] = True
+                else:
+                    n["l_cnt"] = (self.l_cnt + 1) & M16
+            elif l_go_idle:
+                n["l_on"], n["l_cnt"] = True, 0
+            if self.s_on:
+                if s_last_row:
+                    n["s_bank"] = (1 - self.s_bank) if NB == 2 else 0
+                    if self.s_k == kt1:
+                        n["s_k"], n["s_n"], n["act_base"] = 0, (self.s_n + 1) & M16, 0
+                    else:
+                        n["s_k"] = (self.s_k + 1) & M16
+                        n["act_base"] = (self.act_base + self.reg_m) & (cfg.act_depth - 1)
+                    n["s_cnt"], n["s_on"] = 0, s_go_cont
+                    if s_last_tile:
+                        n["s_all"], n["fin_on"], n["fin_cnt"] = True, True, 0
+                else:
+                    n["s_cnt"] = (self.s_cnt + 1) & M16
+            elif s_go_idle:
+                n["s_on"], n["s_cnt"] = True, 0
+            for b in range(NB):
+                if s_last_row and self.s_bank == b:
+                    n["dcnt"][b] = self.drain_mid
+                elif self.dcnt[b] != 0:
+                    n["dcnt"][b] = self.dcnt[b] - 1
+            n["inflight"] = self.inflight + int(l_go_cont or l_go_idle) - int(s_last_row)
+            n["ready"] = self.ready + int(l_last_row) - int(s_go_cont or s_go_idle)
+            if self.fin_on:
+                if self.fin_cnt == self.drain_last - 1:
+                    n["fin_on"], n["busy"], n["done"] = False, False, True
+                else:
+                    n["fin_cnt"] = self.fin_cnt + 1
+            assert 0 <= n["inflight"] <= NB and 0 <= n["ready"] <= NB, "controller bookkeeping out of range"
+        n_c1 = (bool(self.s_on), self.s_bank, bool(self.l_on), self.l_bank)
+        n_p = self.c1
+        n_pipe_a, n_pipe_w = list(self.act.rdata), list(self.wgt.rdata)
 
         # ---- output side: row counters + RMW capture stage
         o_m, o_k, o_base = self.out_m, self.out_k, self.out_base
@@ -256,9 +316,9 @@ class AccelModel:
         self.rd_csr, self.rd_defined = n_rd_csr, n_rd_defined
         self.reg_m, self.reg_kt, self.reg_nt = n_m, n_kt, n_nt
         self.perf_cycles, self.perf_active = n_pc, n_pa
-        self.state, self.cnt, self.k_t, self.n_t = st, cnt, k_t, n_t
-        self.act_base, self.w_base, self.done = act_base, w_base, done
-        self.core_in_valid, self.core_w_load = n_in_valid, n_w_load
+        for key, v in n.items():
+            setattr(self, key, v)
+        self.c1, self.p, self.p_a, self.p_w = n_c1, n_p, n_pipe_a, n_pipe_w
         self.out_m, self.out_k, self.out_base = o_m, o_k, o_base
         self.s1_valid, self.s1_first, self.s1_addr, self.s1_row = n_s1_valid, n_s1_first, n_s1_addr, n_s1_row
 

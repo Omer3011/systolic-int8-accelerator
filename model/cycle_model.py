@@ -19,12 +19,15 @@ Conventions
 PE register transfer (per PE (k, j), per edge):
     a_reg   <= a_in                    (a_in: skew row k if j==0 else left PE)
     v_reg   <= v_in
-    p_reg   <= v_in ? wrap32(p_in + a_in * w_reg) : 0   (p_in: 0 if k==0 else PE above)
-    w_reg   <= w_load ? (k==0 ? w_row[j] : w_reg of PE above) : w_reg
+    s_reg   <= s_in                    (weight-bank select travelling with the activation)
+    p_reg   <= v_in ? wrap32(p_in + a_in * w_reg[s_in]) : 0   (p_in: 0 if k==0 else PE above)
+    w_reg[b] <= (w_load and w_bank == b) ? (k==0 ? w_row[j] : w_reg[b] of PE above) : w_reg[b]
 
-Weight loading (v1): assert w_load for R consecutive cycles presenting
-W[R-1], W[R-2], ..., W[0]; afterwards PE(k, j) holds W[k][j].  w_load must
-only be asserted while no valid activation is anywhere in the core.
+Weight loading: assert w_load (with w_bank = b) for R consecutive cycles presenting
+W[R-1], W[R-2], ..., W[0]; afterwards PE(k, j) holds W[k][j] in bank b.  A load
+into bank b must only happen while no valid activation selecting bank b is in the
+core.  nbanks = 1 is v1 (sel and w_bank must be 0); nbanks = 2 is double-buffered:
+one bank loads while activations selecting the other keep computing.
 """
 from __future__ import annotations
 
@@ -56,10 +59,12 @@ class GemmRunInfo:
 
 
 class WSCoreModel:
-    def __init__(self, rows: int, cols: int):
+    def __init__(self, rows: int, cols: int, nbanks: int = 1):
         if rows < 1 or cols < 1:
             raise ValueError("rows/cols must be >= 1")
-        self.R, self.C = rows, cols
+        if nbanks not in (1, 2):
+            raise ValueError("nbanks must be 1 or 2")
+        self.R, self.C, self.NB = rows, cols, nbanks
         self.reset()
 
     # ------------------------------------------------------------------ state
@@ -69,10 +74,12 @@ class WSCoreModel:
         self.skew_a = [np.zeros(k, dtype=np.int64) for k in range(R)]
         self.skew_v = [np.zeros(k, dtype=bool) for k in range(R)]
         self.skew_t = [np.full(k, -1, dtype=np.int64) for k in range(R)]  # debug tag (row index m)
+        self.skew_s = [np.zeros(k, dtype=np.int64) for k in range(R)]     # weight-bank select
         self.pe_a = np.zeros((R, C), dtype=np.int64)
         self.pe_v = np.zeros((R, C), dtype=bool)
         self.pe_p = np.zeros((R, C), dtype=np.int64)
-        self.pe_w = np.zeros((R, C), dtype=np.int64)
+        self.pe_w = np.zeros((self.NB, R, C), dtype=np.int64)
+        self.pe_s = np.zeros((R, C), dtype=np.int64)
         self.pe_t = np.full((R, C), -1, dtype=np.int64)  # debug: which m each PE processed last edge
         # deskew column j: C-1-j registers
         self.dsk_p = [np.zeros(C - 1 - j, dtype=np.int64) for j in range(C)]
@@ -81,13 +88,16 @@ class WSCoreModel:
         self.mac_log: list[tuple[int, int, int, int]] = []
         self.log_macs = False
 
-    def any_valid_in_flight(self) -> bool:
-        """True if some activation still has a MAC to perform with the current weights.
+    def any_valid_in_flight(self, bank: int | None = None) -> bool:
+        """True if some activation (selecting `bank`, or any bank) still has a MAC to perform.
 
         Valid bits in the last PE column feed no further PE (they only mark
         psums/outputs already computed), so they do not block a weight load.
         """
-        return bool(self.pe_v[:, :-1].any() or any(v.any() for v in self.skew_v))
+        def sel(v, s):
+            return v if bank is None else v & (s == bank)
+        return bool(sel(self.pe_v[:, :-1], self.pe_s[:, :-1]).any()
+                    or any(sel(v, s).any() for v, s in zip(self.skew_v, self.skew_s)))
 
     # ---------------------------------------------------------------- outputs
     def outputs(self) -> CoreOutputs:
@@ -100,42 +110,48 @@ class WSCoreModel:
         return CoreOutputs(valid=bool(self.pe_v[R - 1, C - 1]), c=c)
 
     # ------------------------------------------------------------------- edge
-    def step(self, in_valid: bool = False, in_a=None, w_load: bool = False, w_row=None, tag: int = -1):
+    def step(self, in_valid: bool = False, in_a=None, w_load: bool = False, w_row=None, tag: int = -1,
+             sel: int = 0, w_bank: int = 0):
         R, C = self.R, self.C
         in_a = np.zeros(R, dtype=np.int64) if in_a is None else check_int8(np.asarray(in_a), "in_a")
         w_row = np.zeros(C, dtype=np.int64) if w_row is None else check_int8(np.asarray(w_row), "w_row")
         if in_a.shape != (R,) or w_row.shape != (C,):
             raise ValueError("bad input vector shape")
-        if w_load and (in_valid or self.any_valid_in_flight()):
-            raise ProtocolError("w_load asserted while activations are in flight")
+        if not (0 <= sel < self.NB and 0 <= w_bank < self.NB):
+            raise ValueError("sel / w_bank out of range for this bank count")
+        if w_load and ((in_valid and sel == w_bank) or self.any_valid_in_flight(w_bank)):
+            raise ProtocolError("w_load into a bank that activations in flight still use")
 
         # --- combinational: skew outputs feeding column 0
         sk_a = np.empty(R, dtype=np.int64)
         sk_v = np.empty(R, dtype=bool)
         sk_t = np.empty(R, dtype=np.int64)
+        sk_s = np.empty(R, dtype=np.int64)
         for k in range(R):
             if k == 0:
-                sk_a[k], sk_v[k], sk_t[k] = in_a[0], bool(in_valid), tag
+                sk_a[k], sk_v[k], sk_t[k], sk_s[k] = in_a[0], bool(in_valid), tag, sel
             else:
-                sk_a[k], sk_v[k], sk_t[k] = self.skew_a[k][-1], self.skew_v[k][-1], self.skew_t[k][-1]
+                sk_a[k], sk_v[k] = self.skew_a[k][-1], self.skew_v[k][-1]
+                sk_t[k], sk_s[k] = self.skew_t[k][-1], self.skew_s[k][-1]
 
         # --- PE inputs
         a_in = np.empty_like(self.pe_a)
         v_in = np.empty_like(self.pe_v)
         t_in = np.empty_like(self.pe_t)
-        a_in[:, 0], v_in[:, 0], t_in[:, 0] = sk_a, sk_v, sk_t
+        s_in = np.empty_like(self.pe_s)
+        a_in[:, 0], v_in[:, 0], t_in[:, 0], s_in[:, 0] = sk_a, sk_v, sk_t, sk_s
         a_in[:, 1:], v_in[:, 1:], t_in[:, 1:] = self.pe_a[:, :-1], self.pe_v[:, :-1], self.pe_t[:, :-1]
+        s_in[:, 1:] = self.pe_s[:, :-1]
         p_in = np.zeros_like(self.pe_p)
         p_in[1:, :] = self.pe_p[:-1, :]
 
-        mac = wrap_int32(p_in + a_in * self.pe_w)
+        w_used = np.take_along_axis(self.pe_w, s_in[None, :, :], axis=0)[0]
+        mac = wrap_int32(p_in + a_in * w_used)
         new_p = np.where(v_in, mac, 0)
+        new_w = self.pe_w.copy()
         if w_load:
-            new_w = np.empty_like(self.pe_w)
-            new_w[0, :] = w_row
-            new_w[1:, :] = self.pe_w[:-1, :]
-        else:
-            new_w = self.pe_w
+            new_w[w_bank, 0, :] = w_row
+            new_w[w_bank, 1:, :] = self.pe_w[w_bank, :-1, :]
 
         if self.log_macs:
             for k, j in zip(*np.nonzero(v_in)):
@@ -149,10 +165,11 @@ class WSCoreModel:
             self.skew_a[k] = np.concatenate(([in_a[k]], self.skew_a[k][:-1]))
             self.skew_v[k] = np.concatenate(([bool(in_valid)], self.skew_v[k][:-1]))
             self.skew_t[k] = np.concatenate(([tag], self.skew_t[k][:-1]))
+            self.skew_s[k] = np.concatenate(([sel], self.skew_s[k][:-1]))
         for j in range(C):
             if len(self.dsk_p[j]):
                 self.dsk_p[j] = np.concatenate(([bottom[j]], self.dsk_p[j][:-1]))
-        self.pe_a, self.pe_v, self.pe_t = a_in, v_in, t_in
+        self.pe_a, self.pe_v, self.pe_t, self.pe_s = a_in, v_in, t_in, s_in
         self.pe_p, self.pe_w = new_p, new_w
         self.cycle += 1
 

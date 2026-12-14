@@ -1,0 +1,24 @@
+
+8. Printing statistics.
+
+=== accel_top ===
+
+   Number of wires:               5375
+   Number of wire bits:          33896
+   Number of public wires:        5375
+   Number of public wire bits:   33896
+   Number of ports:                 10
+   Number of port bits:             91
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              11005
+     $scopeinfo                     93
+     CCU2C                        1085
+     DP16KD                         24
+     L6MUX21                        18
+     LUT4                         3245
+     MULT18X18D                     64
+     PFUMX                         135
+     TRELLIS_FF                   6341
+

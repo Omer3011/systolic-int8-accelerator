@@ -1,6 +1,8 @@
 # Specification: INT8 Weight-Stationary Systolic GEMM Core
 
-Status: **core spec frozen (Phase 1); top level frozen (Phase 4, v1 controller).**
+Status: **core spec frozen (Phase 1); top level frozen (Phase 4, v1 controller); Phase 7 adds weight banks
+(`WBANKS`/`DBUF`) and the core input register stage (`PIPE_IN`). With `DBUF=0, PIPE_IN=0` the Phase 7
+RTL reproduces the v1 schedule cycle for cycle.**
 Executable forms: `model/cycle_model.py` (core, checked by `tb/test_models.py`) and `model/accel_model.py` + `model/driver.py` (top level, checked by `tb/test_accel_model.py`).
 
 ## 1. Numerical contract
@@ -18,10 +20,13 @@ Reference: `model.golden.gemm_int8_int32(A, W)`, bit-exact target for all RTL.
 |---|---|---|---|
 | `ROWS` (R) | param | | K-tile depth: rows of PEs |
 | `COLS` (C) | param | | N-tile width: columns of PEs |
+| `WBANKS` | param | | weight registers per PE: 1 (v1) or 2 (double-buffered) |
 | `clk`, `rst` | in | 1 | rising-edge clock, synchronous active-high reset (all regs → 0) |
 | `in_valid` | in | 1 | an activation row is presented this cycle |
+| `in_tag` | in | 1 | weight bank of the activation row presented on the **next** edge (one edge early; travels with it; ignored if `WBANKS=1`) |
 | `in_a` | in | R×8 | activation row A[m][0..R-1]; element k at bits [8k+7:8k] |
 | `w_load` | in | 1 | shift weight row in from the top |
+| `w_bank` | in | 1 | bank the load shifts into (ignored if `WBANKS=1`) |
 | `w_row` | in | C×8 | weight row; element j at bits [8j+7:8j] |
 | `out_valid` | out | 1 | `out_c` holds a result row (registered) |
 | `out_c` | out | C×32 | result row C[m][0..C-1]; element j at bits [32j+31:32j] |
@@ -34,8 +39,10 @@ All outputs are registered (no combinational input→output path).
   ```
   a_reg <= a_in            // a_in = skew row k (j==0) or a_reg of PE(k, j-1)
   v_reg <= v_in
-  p_reg <= v_in ? p_in + a_in*w_reg : 0   // p_in = 0 (k==0) or p_reg of PE(k-1, j); 32-bit wrap
-  w_reg <= w_load ? (k==0 ? w_row[j] : w_reg of PE(k-1, j)) : w_reg
+  t_reg <= t_in            // bank tag of the NEXT activation (one edge ahead of a_in; same skew)
+  p_reg <= v_in ? p_in + a_in*w_cur : 0         // p_in = 0 (k==0) or p_reg of PE(k-1, j); 32-bit wrap
+  w_reg[b] <= (w_load && w_bank == b) ? (k==0 ? w_row[j] : w_reg[b] of PE(k-1, j)) : w_reg[b]
+  w_cur <= w_reg_next[t_in]                     // WBANKS=2 only; WBANKS=1: w_cur = w_reg[0]
   ```
 - **Output deskew:** column j passes through C-1-j registers (last column: none).
 - `out_valid` = `v_reg` of PE(R-1, C-1): that PE's wavefront is the one aligned with the deskewed row.
@@ -55,13 +62,13 @@ row3:   -    -    -   a03  a13  a23
 C[0][j] leaves PE(3,j) at n0+4+j; after deskew row 0 is on out_c after edge n0+7 = n0+R+C-1
 ```
 
-**Weight load (v1).** Assert `w_load` for R consecutive edges presenting W[R-1], …, W[0]. Afterwards PE(k, j) holds W[k][j]. **Protocol rule:** `w_load` is illegal while any activation still has a MAC to perform. That means `in_valid`, any skew valid, or any PE valid outside the last column. A load may begin on the edge after the last output row appears. v1 broadcasts `w_load` to all PEs; Phase 7 replaces this with double-buffered weights and a systolic swap token.
+**Weight load.** Assert `w_load` (with `w_bank = b`) for R consecutive edges presenting W[R-1], …, W[0]. Afterwards PE(k, j) holds W[k][j] in bank b. **Protocol rule:** a load into bank b is illegal while any activation tagged b still has a MAC to perform. That means `in_valid` with `in_tag = b`, any such skew entry, or any such PE valid outside the last column. With `WBANKS=1` (v1) every activation uses bank 0, so no load may overlap streaming. With `WBANKS=2` the next tile's weights shift into the idle bank while the current tile streams: weight double-buffering. There is no global swap signal, because each activation carries the tag of the bank it needs. The tag runs one edge ahead of its activation, so each PE registers the selected weight (`w_cur`) and the bank multiplexer is not in front of the multiplier. Phase 7 measured this: with the mux in front of the multiplier, DBUF cost the Fmax that PIPE_IN had gained. The register makes `w_cur` equal to what the bank holds when the activation arrives, so the arithmetic is unchanged.
 
 **Cycle counts (v1, verified by `test_single_tile_correct_and_latency`):**
 - One tile of M rows, from the first weight-load edge to the state with the last output: **T_tile = 2R + C + M − 2** edges (R load + M stream + (R + C − 2) drain).
 - Utilization during a tile = M / T_tile. For example, 4×4 with M=64 gives 64/74 = 86.5% (analytic; to be measured on the RTL).
 
-## 4. Top level (`accel_top`, v1)
+## 4. Top level (`accel_top`)
 
 ### 4.1 Parameters and ports
 | Name | Dir | Width | Meaning |
@@ -69,6 +76,8 @@ C[0][j] leaves PE(3,j) at n0+4+j; after deskew row 0 is on out_c after edge n0+7
 | `ROWS`, `COLS` | param | | core size (R × C) |
 | `ACT_DEPTH`, `W_DEPTH`, `ACC_DEPTH` | param | | buffer entries; powers of two, `W_DEPTH ≥ R` |
 | `HOST_AW` | param | | host word-address width (default 20) |
+| `DBUF` | param | | 1 (default): double-buffered weights (`WBANKS=2`); 0: v1 |
+| `PIPE_IN` | param | | 1 (default): one register stage between the buffer read data and the core; 0: v1 |
 | `host_addr` | in | HOST_AW | 32-bit **word** address |
 | `host_wdata`, `host_we` | in | 32, 1 | write on this edge |
 | `host_re` | in | 1 | read on this edge |
@@ -96,6 +105,7 @@ An INT8 row's element *i* is in bank *i*/4, byte *i*%4. Writes to ACT/WGT and to
 | 5 | PERF_ACTIVE | R | edges on which the core consumed an activation row |
 | 6 | ID | R | `{16'hA1CC, COLS[7:0], ROWS[7:0]}` |
 | 7–9 | ACT/W/ACC_DEPTH | R | buffer depths |
+| 10 | FEATURES | R | bit0 = DBUF, bit1 = PIPE_IN |
 
 A start with M, KT or NT equal to 0 completes immediately: `done=1`, PERF_CYCLES = 0.
 
@@ -109,28 +119,38 @@ ACC[n*M + m]          = C[m, nC : nC+C]           (INT32 per column)
 Capacity: `KT·M ≤ ACT_DEPTH`, `NT·KT·R ≤ W_DEPTH`, `NT·M ≤ ACC_DEPTH`. `plan_gemm` raises `CapacityError` otherwise. The RTL wraps addresses and does no checking.
 
 ### 4.4 Controller timing
-Tiles are processed `for n: for k:`. All buffers are block RAMs with registered, read-first read ports, so every read issued on edge *t* reaches the core on edge *t+1*. The `in_valid`/`w_load` flags are registered alongside.
+Tiles are processed `for n: for k:`, and tile *t* uses PE weight bank *t* mod NB (NB = 2 if `DBUF` else 1). All buffers are block RAMs with registered, read-first read ports. A read issued on edge *t* reaches the core on edge *t+1*, or *t+2* with `PIPE_IN`. The core flags (`in_valid`, `in_tag`, `w_load`, `w_bank`) are registered alongside the data.
 
-| State | Edges | Action on each edge |
+Two engines run concurrently:
+
+| Engine | Per tile | Action on each active edge |
 |---|---|---|
-| LOAD | R | read `WGT[w_base + R-1-cnt]` (row R-1 first); core `w_load` one edge later |
-| STREAM | M | read `ACT[act_base + cnt]`; core `in_valid` one edge later |
-| DRAIN (between tiles) | max(R+C−2, 1) | wait; the next `w_load` lands on the **earliest edge legal under §3** |
-| DRAIN (last tile) | R+C+1 | wait; the edge that raises `done` also writes the last ACC row |
+| load | R edges | read `WGT[w_base + R-1-cnt]` (row R-1 first); core `w_load` into bank *t* mod NB |
+| stream | M edges | read `ACT[act_base + cnt]`; core `in_valid` with tag *t* mod NB |
 
-If the first STREAM edge is *e*, core rows arrive at edges *e+1 … e+M*, the last result row is on `out_c` in state *e+M+R+C−1*, and the next tile's first `w_load` is at edge *e+M+R+C−1*.
+- **Load start.** Loading tile *t* may start when tile *t−NB* has issued its last row and **D = max(R+C−2, 1)** edges have passed since. At that point no activation using that bank is left in the array: the earliest edge legal under §3. A per-bank counter tracks this. Loads run back to back when allowed.
+- **Stream start.** Streaming tile *t* may start on the edge after its load issued the last weight row. Streams run back to back, except when M = 1. Then one idle edge separates them, so the ACC read-modify-write of row *m* in tile *k+1* reads after tile *k*'s write of the same row.
+- **Done.** After the last tile's last row, **DRAIN_LAST = R+C+1+PIPE_IN** edges pass. The edge that raises `done` also writes the last ACC row.
 
-**Accumulate (output side).** Output-side counters `(out_m, out_k, out_base)` consume core rows in order, independent of the issue side. A row on `out_c` in state *s* issues `ACC` read `out_base+out_m` at edge *s* and is captured, together with its address and a `first = (out_k==0)` flag, into one register stage. At edge *s+1*: `ACC[addr] ← (first ? 0 : ACC[addr]) + row` (32-bit wrap). Consecutive rows use different addresses, so there is no read/write hazard.
+With NB = 1 this is exactly the v1 schedule: load, stream, drain, then load again.
 
-**Cycle count** (closed form `accel_job_cycles`, T = KT·NT tiles):
+**Accumulate (output side).** Output-side counters `(out_m, out_k, out_base)` consume core rows in order, independent of the issue side. A row on `out_c` in state *s* issues `ACC` read `out_base+out_m` at edge *s* and is captured, together with its address and a `first = (out_k==0)` flag, into one register stage. At edge *s+1*: `ACC[addr] ← (first ? 0 : ACC[addr]) + row` (32-bit wrap). Rows that touch the same ACC address are at least two edges apart, so the read-first RAM never returns a stale value.
 
-`PERF_CYCLES = T·(R+M) + (T−1)·max(R+C−2, 1) + (R+C+1)`, and `PERF_ACTIVE = T·M`.
+**Cycle count** (`accel_job_cycles`, T = KT·NT tiles). Number edges from the start edge = 0. For tile *t*:
+```
+Y_t = 0 (t = 0);  max(X_{t-1}, E_{t-NB} + D)  (t ≥ NB);  X_{t-1}  (0 < t < NB)   load commits
+X_t = Y_t + R                                                                last weight read
+Z_t = X_0 (t = 0);  max(E_{t-1} + [M == 1], X_t)                             stream commits
+E_t = Z_t + M                                                                last activation read
+PERF_CYCLES = E_{T-1} + R + C + 1 + PIPE_IN,     PERF_ACTIVE = T·M
+```
+For v1 (`DBUF=0, PIPE_IN=0`) this reduces to the Phase 4 closed form `T·(R+M) + (T−1)·max(R+C−2, 1) + (R+C+1)` (`accel_job_cycles_v1`, tested equal). With `DBUF=1` and M ≥ 2R+C−2, tiles stream with no gaps: `PERF_CYCLES = R + T·M + R+C+1+PIPE_IN`.
 
 The start is written on edge *h*, and `done` reads 1 from state *h + PERF_CYCLES + 1*. By then every ACC entry is final.
 
 **Reset:** all registers clear, including the CSRs. Buffer contents and RAM read registers are kept, as in block RAM. A reset mid-job aborts it cleanly.
 
-v1 utilization = `T·M / PERF_CYCLES`. Weight loads, fill and drain are not overlapped. Phase 7 removes the LOAD and most of the DRAIN with double-buffered weights.
+Utilization = `T·M / PERF_CYCLES`. In v1, weight loads, fill and drain are not overlapped. With `DBUF=1`, only the first load and the final drain remain once M ≥ 2R+C−2.
 
 ## 5. RTL coding subset
 The RTL must parse identically in Verilator 5.032, Icarus 12 (`-g2012`) and Yosys 0.52. Allowed: `logic`, `always_ff`, `always_comb`, `localparam`, `generate`, `$clog2`, `signed`, flattened packed vector ports. Not allowed: interfaces, structs, packages, unpacked-array ports.

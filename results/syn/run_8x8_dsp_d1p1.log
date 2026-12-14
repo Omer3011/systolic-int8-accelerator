@@ -1,0 +1,40 @@
+[accel_8x8_dsp_d1p1] yosys synth_ecp5 
+Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
+Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
+Warning: Replacing memory \sk_v with list of registers. See rtl/systolic_core.sv:53
+Warning: Replacing memory \sk_t with list of registers. See rtl/systolic_core.sv:52
+Warning: Replacing memory \dcnt with list of registers. See rtl/accel_top.sv:153
+Warning: Replacing memory \w1_q with list of registers. See rtl/systolic_core.sv:0
+Warning: Replacing memory \w_q with list of registers. See rtl/systolic_core.sv:0
+Warning: Replacing memory \p_q with list of registers. See rtl/systolic_core.sv:0
+Warning: Replacing memory \t_q with list of registers. See rtl/systolic_core.sv:0
+Warning: Replacing memory \v_q with list of registers. See rtl/systolic_core.sv:0
+Warning: Replacing memory \a_q with list of registers. See rtl/systolic_core.sv:0
+[accel_8x8_dsp_d1p1] nextpnr-ecp5 seed 1 (target 100 MHz)
+Warning: Max frequency for clock '$glbnet$clk$TRELLIS_IO_IN': 74.56 MHz (FAIL at 100.00 MHz)
+1 warning, 0 errors
+[accel_8x8_dsp_d1p1] nextpnr-ecp5 seed 2 (target 100 MHz)
+Warning: Max frequency for clock '$glbnet$clk$TRELLIS_IO_IN': 81.47 MHz (FAIL at 100.00 MHz)
+1 warning, 0 errors
+[accel_8x8_dsp_d1p1] nextpnr-ecp5 seed 3 (target 100 MHz)
+Warning: Max frequency for clock '$glbnet$clk$TRELLIS_IO_IN': 81.28 MHz (FAIL at 100.00 MHz)
+1 warning, 0 errors
+[accel_8x8_dsp_d1p1] yosys synth_xilinx -family xc7 (estimate only)
+Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
+Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
+Warning: Replacing memory \sk_v with list of registers. See rtl/systolic_core.sv:53
+Warning: Replacing memory \sk_t with list of registers. See rtl/systolic_core.sv:52
+Warning: Replacing memory \dcnt with list of registers. See rtl/accel_top.sv:153
+Warning: Replacing memory \w1_q with list of registers. See rtl/systolic_core.sv:0
+Warning: Replacing memory \w_q with list of registers. See rtl/systolic_core.sv:0
+Warning: Replacing memory \p_q with list of registers. See rtl/systolic_core.sv:0
+Warning: Replacing memory \t_q with list of registers. See rtl/systolic_core.sv:0
+Warning: Replacing memory \v_q with list of registers. See rtl/systolic_core.sv:0
+Warning: Replacing memory \a_q with list of registers. See rtl/systolic_core.sv:0
+Warning: Resizing cell port $paramod$497a74648842204804211c373269b4df4bb8b823\sram_sdp.mem.0.0.DIADI from 64 bits to 32 bits.
+Warning: Resizing cell port $paramod$497a74648842204804211c373269b4df4bb8b823\sram_sdp.mem.0.0.DIPADIP from 8 bits to 4 bits.
+Warning: Resizing cell port $paramod$497a74648842204804211c373269b4df4bb8b823\sram_sdp.mem.0.0.DOADO from 64 bits to 32 bits.
+Warning: Resizing cell port $paramod$497a74648842204804211c373269b4df4bb8b823\sram_sdp.mem.0.0.DOBDO from 64 bits to 32 bits.
+Warning: Resizing cell port $paramod$497a74648842204804211c373269b4df4bb8b823\sram_sdp.mem.0.0.DOPADOP from 8 bits to 4 bits.
+Warning: Resizing cell port $paramod$497a74648842204804211c373269b4df4bb8b823\sram_sdp.mem.0.0.DOPBDOP from 8 bits to 4 bits.
+[accel_8x8_dsp_d1p1] done
