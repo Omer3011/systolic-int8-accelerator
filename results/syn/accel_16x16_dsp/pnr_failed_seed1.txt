@@ -1,0 +1,1 @@
+ERROR: Unable to place cell 'u_core.g_row[15].g_col[4].u_pe.prod_MULT18X18D_P0', no BELs remaining to implement cell type 'MULT18X18D'

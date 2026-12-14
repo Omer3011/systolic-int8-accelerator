@@ -6,15 +6,15 @@
 862360.00ns INFO     cocotb.pe                          random vectors checked: 20000
 862360.00ns INFO     cocotb.regression                  test_pe.test_random_all_inputs passed
 862485.00ns INFO     cocotb.regression                  test_pe.test_reset_midstream passed
-                                                        ** test_pe.test_reset_state           PASS          15.00           0.00      12279.67  **
-                                                        ** test_pe.test_corners               PASS        6945.00           0.08      84424.14  **
-                                                        ** test_pe.test_exhaustive_products   PASS      655385.00           8.33      78706.08  **
-                                                        ** test_pe.test_random_all_inputs     PASS      200015.00           2.56      78232.65  **
-                                                        ** test_pe.test_reset_midstream       PASS         125.00           0.00      54184.52  **
-                                                        ** TESTS=5 PASS=5 FAIL=0 SKIP=0                 862485.00          10.97      78597.72  **
+                                                        ** test_pe.test_reset_state           PASS          15.00           0.00      12476.64  **
+                                                        ** test_pe.test_corners               PASS        6945.00           0.08      84045.10  **
+                                                        ** test_pe.test_exhaustive_products   PASS      655385.00           7.90      82951.23  **
+                                                        ** test_pe.test_random_all_inputs     PASS      200015.00           2.46      81410.91  **
+                                                        ** test_pe.test_reset_midstream       PASS         125.00           0.00      64283.22  **
+                                                        ** TESTS=5 PASS=5 FAIL=0 SKIP=0                 862485.00          10.45      82558.06  **
 202565.00ns INFO     cocotb.regression                  test_sram.test_random_traffic passed
-                                                        ** test_sram.test_random_traffic   PASS      202565.00           2.09      96730.42  **
-                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0              202565.00           2.10      96685.43  **
+                                                        ** test_sram.test_random_traffic   PASS      202565.00           1.91     105822.62  **
+                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0              202565.00           1.92     105770.01  **
   2675.00ns INFO     cocotb.regression                  test_accel.test_csrs_and_buffer_readback passed
  10880.00ns INFO     cocotb.regression                  test_accel.test_directed_gemms passed
  52955.00ns INFO     cocotb.accel_top                   20 random tiled GEMMs bit-exact, perf counter == model == formula; 4206 cycles simulated (0 over-capacity shapes skipped)
@@ -24,15 +24,15 @@
  76250.01ns INFO     cocotb.regression                  test_accel.test_reset_midjob passed
  76315.01ns INFO     cocotb.regression                  test_accel.test_zero_size_job passed
 109810.01ns INFO     cocotb.regression                  test_accel.test_utilization passed
-                                                        ** test_accel.test_csrs_and_buffer_readback   PASS        2675.00           0.12      22392.03  **
-                                                        ** test_accel.test_directed_gemms             PASS        8205.00           0.41      19934.61  **
-                                                        ** test_accel.test_random_gemms               PASS       42075.00           1.93      21764.84  **
-                                                        ** test_accel.test_capacity_exact_fill        PASS       18595.00           0.88      21019.32  **
-                                                        ** test_accel.test_host_traffic_while_busy    PASS        2335.00           0.11      21066.64  **
-                                                        ** test_accel.test_reset_midjob               PASS        2365.00           0.11      21066.01  **
-                                                        ** test_accel.test_zero_size_job              PASS          65.00           0.00      22239.09  **
-                                                        ** test_accel.test_utilization                PASS       33495.00           1.67      20077.44  **
-                                                        ** TESTS=8 PASS=8 FAIL=0 SKIP=0                         109810.01           5.25      20920.50  **
+                                                        ** test_accel.test_csrs_and_buffer_readback   PASS        2675.00           0.12      22897.69  **
+                                                        ** test_accel.test_directed_gemms             PASS        8205.00           0.40      20370.60  **
+                                                        ** test_accel.test_random_gemms               PASS       42075.00           1.91      22058.91  **
+                                                        ** test_accel.test_capacity_exact_fill        PASS       18595.00           0.87      21381.73  **
+                                                        ** test_accel.test_host_traffic_while_busy    PASS        2335.00           0.11      21490.93  **
+                                                        ** test_accel.test_reset_midjob               PASS        2365.00           0.11      20663.85  **
+                                                        ** test_accel.test_zero_size_job              PASS          65.00           0.00      22706.57  **
+                                                        ** test_accel.test_utilization                PASS       33495.00           1.63      20605.57  **
+                                                        ** TESTS=8 PASS=8 FAIL=0 SKIP=0                         109810.01           5.15      21306.50  **
   5235.00ns INFO     cocotb.regression                  test_accel.test_csrs_and_buffer_readback passed
  22800.00ns INFO     cocotb.regression                  test_accel.test_directed_gemms passed
 163865.00ns INFO     cocotb.accel_top                   20 random tiled GEMMs bit-exact, perf counter == model == formula; 14105 cycles simulated (0 over-capacity shapes skipped)
@@ -42,15 +42,15 @@
 210140.01ns INFO     cocotb.regression                  test_accel.test_reset_midjob passed
 210205.01ns INFO     cocotb.regression                  test_accel.test_zero_size_job passed
 267380.01ns INFO     cocotb.regression                  test_accel.test_utilization passed
-                                                        ** test_accel.test_csrs_and_buffer_readback   PASS        5235.00           0.35      15153.57  **
-                                                        ** test_accel.test_directed_gemms             PASS       17565.00           1.20      14672.90  **
-                                                        ** test_accel.test_random_gemms               PASS      141065.00           9.62      14659.54  **
-                                                        ** test_accel.test_capacity_exact_fill        PASS       32355.00           2.26      14334.85  **
-                                                        ** test_accel.test_host_traffic_while_busy    PASS        7375.00           0.52      14055.89  **
-                                                        ** test_accel.test_reset_midjob               PASS        6545.00           0.46      14225.02  **
-                                                        ** test_accel.test_zero_size_job              PASS          65.00           0.00      15378.50  **
-                                                        ** test_accel.test_utilization                PASS       57175.00           4.26      13429.55  **
-                                                        ** TESTS=8 PASS=8 FAIL=0 SKIP=0                         267380.01          18.68      14317.30  **
+                                                        ** test_accel.test_csrs_and_buffer_readback   PASS        5235.00           0.31      16803.23  **
+                                                        ** test_accel.test_directed_gemms             PASS       17565.00           1.12      15616.62  **
+                                                        ** test_accel.test_random_gemms               PASS      141065.00           8.98      15704.01  **
+                                                        ** test_accel.test_capacity_exact_fill        PASS       32355.00           2.14      15118.98  **
+                                                        ** test_accel.test_host_traffic_while_busy    PASS        7375.00           0.49      15189.96  **
+                                                        ** test_accel.test_reset_midjob               PASS        6545.00           0.44      14988.37  **
+                                                        ** test_accel.test_zero_size_job              PASS          65.00           0.00      15093.10  **
+                                                        ** test_accel.test_utilization                PASS       57175.00           4.03      14173.51  **
+                                                        ** TESTS=8 PASS=8 FAIL=0 SKIP=0                         267380.01          17.53      15256.65  **
   3955.00ns INFO     cocotb.regression                  test_accel.test_csrs_and_buffer_readback passed
  12850.00ns INFO     cocotb.regression                  test_accel.test_directed_gemms passed
  64785.00ns INFO     cocotb.accel_top                   20 random tiled GEMMs bit-exact, perf counter == model == formula; 5192 cycles simulated (0 over-capacity shapes skipped)
@@ -60,49 +60,49 @@
  90320.01ns INFO     cocotb.regression                  test_accel.test_reset_midjob passed
  90385.01ns INFO     cocotb.regression                  test_accel.test_zero_size_job passed
 127400.01ns INFO     cocotb.regression                  test_accel.test_utilization passed
-                                                        ** test_accel.test_csrs_and_buffer_readback   PASS        3955.00           0.18      22315.92  **
-                                                        ** test_accel.test_directed_gemms             PASS        8895.00           0.45      19634.90  **
-                                                        ** test_accel.test_random_gemms               PASS       51935.00           2.45      21201.27  **
-                                                        ** test_accel.test_capacity_exact_fill        PASS       21195.00           1.04      20464.40  **
-                                                        ** test_accel.test_host_traffic_while_busy    PASS        2135.00           0.10      20418.51  **
-                                                        ** test_accel.test_reset_midjob               PASS        2205.00           0.11      20749.27  **
-                                                        ** test_accel.test_zero_size_job              PASS          65.00           0.00      20560.87  **
-                                                        ** test_accel.test_utilization                PASS       37015.00           1.90      19495.03  **
-                                                        ** TESTS=8 PASS=8 FAIL=0 SKIP=0                         127400.01           6.23      20435.17  **
+                                                        ** test_accel.test_csrs_and_buffer_readback   PASS        3955.00           0.17      23438.93  **
+                                                        ** test_accel.test_directed_gemms             PASS        8895.00           0.42      21002.56  **
+                                                        ** test_accel.test_random_gemms               PASS       51935.00           2.34      22153.29  **
+                                                        ** test_accel.test_capacity_exact_fill        PASS       21195.00           0.99      21331.32  **
+                                                        ** test_accel.test_host_traffic_while_busy    PASS        2135.00           0.10      21793.49  **
+                                                        ** test_accel.test_reset_midjob               PASS        2205.00           0.10      21724.60  **
+                                                        ** test_accel.test_zero_size_job              PASS          65.00           0.00      20297.51  **
+                                                        ** test_accel.test_utilization                PASS       37015.00           1.84      20111.39  **
+                                                        ** TESTS=8 PASS=8 FAIL=0 SKIP=0                         127400.01           5.98      21307.56  **
    255.00ns INFO     cocotb.regression                  test_core.test_idle_after_reset passed
   1590.00ns INFO     cocotb.regression                  test_core.test_directed passed
  39265.00ns INFO     cocotb.systolic_core               200 random GEMM tiles bit-exact and cycle-exact; 3766 cycles simulated
  39265.00ns INFO     cocotb.regression                  test_core.test_random_gemms passed
  39550.00ns INFO     cocotb.regression                  test_core.test_reset_midstream passed
  40855.00ns INFO     cocotb.regression                  test_core.test_streaming_utilization passed
-                                                        ** test_core.test_idle_after_reset        PASS         255.00           0.01      24728.81  **
-                                                        ** test_core.test_directed                PASS        1335.00           0.08      16266.33  **
-                                                        ** test_core.test_random_gemms            PASS       37675.00           1.50      25038.47  **
-                                                        ** test_core.test_reset_midstream         PASS         285.00           0.01      24321.72  **
-                                                        ** test_core.test_streaming_utilization   PASS        1305.00           0.05      24636.30  **
-                                                        ** TESTS=5 PASS=5 FAIL=0 SKIP=0                      40855.00           1.67      24533.22  **
+                                                        ** test_core.test_idle_after_reset        PASS         255.00           0.01      25977.76  **
+                                                        ** test_core.test_directed                PASS        1335.00           0.08      17092.43  **
+                                                        ** test_core.test_random_gemms            PASS       37675.00           1.40      26904.79  **
+                                                        ** test_core.test_reset_midstream         PASS         285.00           0.01      26087.54  **
+                                                        ** test_core.test_streaming_utilization   PASS        1305.00           0.05      26051.17  **
+                                                        ** TESTS=5 PASS=5 FAIL=0 SKIP=0                      40855.00           1.55      26315.21  **
    495.00ns INFO     cocotb.regression                  test_core.test_idle_after_reset passed
   3030.00ns INFO     cocotb.regression                  test_core.test_directed passed
  78545.00ns INFO     cocotb.systolic_core               200 random GEMM tiles bit-exact and cycle-exact; 7550 cycles simulated
  78545.00ns INFO     cocotb.regression                  test_core.test_random_gemms passed
  79030.00ns INFO     cocotb.regression                  test_core.test_reset_midstream passed
  80855.00ns INFO     cocotb.regression                  test_core.test_streaming_utilization passed
-                                                        ** test_core.test_idle_after_reset        PASS         495.00           0.03      16109.90  **
-                                                        ** test_core.test_directed                PASS        2535.00           0.20      12789.48  **
-                                                        ** test_core.test_random_gemms            PASS       75515.00           5.31      14233.28  **
-                                                        ** test_core.test_reset_midstream         PASS         485.00           0.03      14833.82  **
-                                                        ** test_core.test_streaming_utilization   PASS        1825.00           0.13      13860.44  **
-                                                        ** TESTS=5 PASS=5 FAIL=0 SKIP=0                      80855.00           5.70      14177.66  **
+                                                        ** test_core.test_idle_after_reset        PASS         495.00           0.03      18671.29  **
+                                                        ** test_core.test_directed                PASS        2535.00           0.17      15034.18  **
+                                                        ** test_core.test_random_gemms            PASS       75515.00           4.41      17111.80  **
+                                                        ** test_core.test_reset_midstream         PASS         485.00           0.03      17391.55  **
+                                                        ** test_core.test_streaming_utilization   PASS        1825.00           0.11      16142.35  **
+                                                        ** TESTS=5 PASS=5 FAIL=0 SKIP=0                      80855.00           4.75      17013.02  **
    255.00ns INFO     cocotb.regression                  test_core.test_idle_after_reset passed
   1410.00ns INFO     cocotb.regression                  test_core.test_directed passed
  33345.00ns INFO     cocotb.systolic_core               200 random GEMM tiles bit-exact and cycle-exact; 3192 cycles simulated
  33345.00ns INFO     cocotb.regression                  test_core.test_random_gemms passed
  33600.00ns INFO     cocotb.regression                  test_core.test_reset_midstream passed
  34855.00ns INFO     cocotb.regression                  test_core.test_streaming_utilization passed
-                                                        ** test_core.test_idle_after_reset        PASS         255.00           0.01      25114.05  **
-                                                        ** test_core.test_directed                PASS        1155.00           0.08      15340.55  **
-                                                        ** test_core.test_random_gemms            PASS       31935.00           1.34      23794.51  **
-                                                        ** test_core.test_reset_midstream         PASS         255.00           0.01      24643.36  **
-                                                        ** test_core.test_streaming_utilization   PASS        1255.00           0.06      22299.52  **
-                                                        ** TESTS=5 PASS=5 FAIL=0 SKIP=0                      34855.00           1.50      23264.12  **
-8 passed in 62.41s (0:01:02)
+                                                        ** test_core.test_idle_after_reset        PASS         255.00           0.01      25391.45  **
+                                                        ** test_core.test_directed                PASS        1155.00           0.07      16123.01  **
+                                                        ** test_core.test_random_gemms            PASS       31935.00           1.21      26384.08  **
+                                                        ** test_core.test_reset_midstream         PASS         255.00           0.01      25416.99  **
+                                                        ** test_core.test_streaming_utilization   PASS        1255.00           0.05      24803.63  **
+                                                        ** TESTS=5 PASS=5 FAIL=0 SKIP=0                      34855.00           1.36      25702.13  **
+8 passed in 58.03s

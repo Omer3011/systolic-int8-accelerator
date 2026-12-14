@@ -1,0 +1,448 @@
+[
+ {
+  "config": "accel_4x4_dsp",
+  "rows": 4,
+  "cols": 4,
+  "mode": "dsp",
+  "pnr_ok": true,
+  "fmax_mhz_by_seed": {
+   "1": 67.62,
+   "2": 71.95,
+   "3": 68.16
+  },
+  "fmax_mhz_median": 68.16,
+  "fmax_mhz_best": 71.95,
+  "fmax_target_mhz": 100,
+  "ecp5_util": {
+   "DCCA": [
+    1,
+    56
+   ],
+   "DP16KD": [
+    12,
+    208
+   ],
+   "MULT18X18D": [
+    16,
+    156
+   ],
+   "TRELLIS_COMB": [
+    1697,
+    83640
+   ],
+   "TRELLIS_FF": [
+    1640,
+    83640
+   ],
+   "TRELLIS_IO": [
+    91,
+    365
+   ]
+  },
+  "critical_path_best_seed": "g_act[0].g_bank.u_ram.mem.0.0 -> u_core.g_row[0].g_col[0].u_pe.p_out_TRELLIS_FF_Q_5",
+  "ecp5_cells": {
+   "$scopeinfo": 31,
+   "CCU2C": 325,
+   "DP16KD": 12,
+   "L6MUX21": 12,
+   "LUT4": 917,
+   "MULT18X18D": 16,
+   "PFUMX": 77,
+   "TRELLIS_FF": 1640
+  },
+  "xc7_cells": {
+   "BUFG": 1,
+   "CARRY4": 97,
+   "DSP48E1": 16,
+   "FDRE": 921,
+   "IBUF": 56,
+   "INV": 53,
+   "LUT2": 330,
+   "LUT3": 174,
+   "LUT4": 15,
+   "LUT5": 92,
+   "LUT6": 120,
+   "MUXF7": 14,
+   "MUXF8": 5,
+   "OBUF": 35,
+   "RAMB36E1": 6
+  }
+ },
+ {
+  "config": "accel_8x8_dsp",
+  "rows": 8,
+  "cols": 8,
+  "mode": "dsp",
+  "pnr_ok": true,
+  "fmax_mhz_by_seed": {
+   "1": 69.04,
+   "2": 66.66,
+   "3": 56.31
+  },
+  "fmax_mhz_median": 66.66,
+  "fmax_mhz_best": 69.04,
+  "fmax_target_mhz": 100,
+  "ecp5_util": {
+   "DCCA": [
+    1,
+    56
+   ],
+   "DP16KD": [
+    24,
+    208
+   ],
+   "MULT18X18D": [
+    64,
+    156
+   ],
+   "TRELLIS_COMB": [
+    3874,
+    83640
+   ],
+   "TRELLIS_FF": [
+    5064,
+    83640
+   ],
+   "TRELLIS_IO": [
+    91,
+    365
+   ]
+  },
+  "critical_path_best_seed": "g_act[0].g_bank.u_ram.mem.0.0 -> u_core.g_row[0].g_col[0].u_pe.p_out_TRELLIS_FF_Q_7",
+  "ecp5_cells": {
+   "$scopeinfo": 93,
+   "CCU2C": 1037,
+   "DP16KD": 24,
+   "L6MUX21": 14,
+   "LUT4": 1478,
+   "MULT18X18D": 64,
+   "PFUMX": 84,
+   "TRELLIS_FF": 5064
+  },
+  "xc7_cells": {
+   "BUFG": 1,
+   "CARRY4": 129,
+   "DSP48E1": 64,
+   "FDRE": 2767,
+   "IBUF": 56,
+   "INV": 53,
+   "LUT2": 333,
+   "LUT3": 298,
+   "LUT4": 57,
+   "LUT5": 46,
+   "LUT6": 220,
+   "MUXF7": 19,
+   "MUXF8": 7,
+   "OBUF": 35,
+   "RAMB36E1": 12
+  }
+ },
+ {
+  "config": "accel_12x12_dsp",
+  "rows": 12,
+  "cols": 12,
+  "mode": "dsp",
+  "pnr_ok": true,
+  "fmax_mhz_by_seed": {
+   "1": 58.1,
+   "2": 53.39,
+   "3": 53.65
+  },
+  "fmax_mhz_median": 53.65,
+  "fmax_mhz_best": 58.1,
+  "fmax_target_mhz": 100,
+  "ecp5_util": {
+   "DCCA": [
+    1,
+    56
+   ],
+   "DP16KD": [
+    36,
+    208
+   ],
+   "MULT18X18D": [
+    144,
+    156
+   ],
+   "TRELLIS_COMB": [
+    7035,
+    83640
+   ],
+   "TRELLIS_FF": [
+    10666,
+    83640
+   ],
+   "TRELLIS_IO": [
+    91,
+    365
+   ]
+  },
+  "critical_path_best_seed": "g_act[0].g_bank.u_ram.mem.0.0 -> u_core.g_row[0].g_col[0].u_pe.p_out_TRELLIS_FF_Q_8",
+  "ecp5_cells": {
+   "$scopeinfo": 187,
+   "CCU2C": 2261,
+   "DP16KD": 36,
+   "L6MUX21": 11,
+   "LUT4": 1871,
+   "MULT18X18D": 144,
+   "PFUMX": 129,
+   "TRELLIS_FF": 10666
+  },
+  "xc7_cells": {
+   "BUFG": 1,
+   "CARRY4": 161,
+   "DSP48E1": 144,
+   "FDRE": 5815,
+   "IBUF": 56,
+   "INV": 54,
+   "LUT1": 8,
+   "LUT2": 786,
+   "LUT3": 278,
+   "LUT4": 53,
+   "LUT5": 53,
+   "LUT6": 268,
+   "MUXF7": 26,
+   "MUXF8": 5,
+   "OBUF": 35,
+   "RAMB36E1": 18
+  }
+ },
+ {
+  "config": "accel_16x16_dsp",
+  "rows": 16,
+  "cols": 16,
+  "mode": "dsp",
+  "pnr_ok": false,
+  "pnr_error": "ERROR: Unable to place cell 'u_core.g_row[15].g_col[4].u_pe.prod_MULT18X18D_P0', no BELs remaining to implement cell type 'MULT18X18D'",
+  "ecp5_cells": {
+   "$scopeinfo": 313,
+   "CCU2C": 3996,
+   "DP16KD": 48,
+   "L6MUX21": 24,
+   "LUT4": 2562,
+   "MULT18X18D": 256,
+   "PFUMX": 157,
+   "TRELLIS_FF": 18440
+  },
+  "xc7_cells": {
+   "BUFG": 1,
+   "CARRY4": 193,
+   "DSP48E1": 256,
+   "FDRE": 10059,
+   "IBUF": 56,
+   "INV": 53,
+   "LUT1": 1,
+   "LUT2": 980,
+   "LUT3": 332,
+   "LUT4": 45,
+   "LUT5": 88,
+   "LUT6": 327,
+   "MUXF7": 23,
+   "MUXF8": 5,
+   "OBUF": 35,
+   "RAMB36E1": 24
+  }
+ },
+ {
+  "config": "accel_4x4_nodsp",
+  "rows": 4,
+  "cols": 4,
+  "mode": "nodsp",
+  "pnr_ok": true,
+  "fmax_mhz_by_seed": {
+   "1": 71.28,
+   "2": 70.84,
+   "3": 71.42
+  },
+  "fmax_mhz_median": 71.28,
+  "fmax_mhz_best": 71.42,
+  "fmax_target_mhz": 100,
+  "ecp5_util": {
+   "DCCA": [
+    1,
+    56
+   ],
+   "DP16KD": [
+    12,
+    208
+   ],
+   "TRELLIS_COMB": [
+    7058,
+    83640
+   ],
+   "TRELLIS_FF": [
+    1640,
+    83640
+   ],
+   "TRELLIS_IO": [
+    91,
+    365
+   ]
+  },
+  "critical_path_best_seed": "g_act[0].g_bank.u_ram.mem.0.0 -> u_core.g_row[0].g_col[0].u_pe.p_out_TRELLIS_FF_Q",
+  "ecp5_cells": {
+   "$scopeinfo": 31,
+   "CCU2C": 357,
+   "DP16KD": 12,
+   "L6MUX21": 419,
+   "LUT4": 6198,
+   "PFUMX": 1437,
+   "TRELLIS_FF": 1640
+  },
+  "xc7_cells": {
+   "BUFG": 1,
+   "CARRY4": 225,
+   "FDRE": 1433,
+   "IBUF": 56,
+   "INV": 53,
+   "LUT1": 16,
+   "LUT2": 909,
+   "LUT3": 638,
+   "LUT4": 414,
+   "LUT5": 616,
+   "LUT6": 3452,
+   "MUXF7": 1198,
+   "MUXF8": 309,
+   "OBUF": 35,
+   "RAMB36E1": 6
+  }
+ },
+ {
+  "config": "accel_8x8_nodsp",
+  "rows": 8,
+  "cols": 8,
+  "mode": "nodsp",
+  "pnr_ok": true,
+  "fmax_mhz_by_seed": {
+   "1": 68.58,
+   "2": 71.03,
+   "3": 71.9
+  },
+  "fmax_mhz_median": 71.03,
+  "fmax_mhz_best": 71.9,
+  "fmax_target_mhz": 100,
+  "ecp5_util": {
+   "DCCA": [
+    1,
+    56
+   ],
+   "DP16KD": [
+    24,
+    208
+   ],
+   "TRELLIS_COMB": [
+    29503,
+    83640
+   ],
+   "TRELLIS_FF": [
+    5064,
+    83640
+   ],
+   "TRELLIS_IO": [
+    91,
+    365
+   ]
+  },
+  "critical_path_best_seed": "g_act[0].g_bank.u_ram.mem.0.0 -> u_core.g_row[0].g_col[0].u_pe.p_out_TRELLIS_FF_Q",
+  "ecp5_cells": {
+   "$scopeinfo": 93,
+   "CCU2C": 1101,
+   "DP16KD": 24,
+   "L6MUX21": 1706,
+   "LUT4": 26947,
+   "PFUMX": 6500,
+   "TRELLIS_FF": 5064
+  },
+  "xc7_cells": {
+   "BUFG": 1,
+   "CARRY4": 641,
+   "FDRE": 4815,
+   "IBUF": 56,
+   "INV": 53,
+   "LUT1": 64,
+   "LUT2": 2650,
+   "LUT3": 2156,
+   "LUT4": 1664,
+   "LUT5": 2111,
+   "LUT6": 13579,
+   "MUXF7": 4756,
+   "MUXF8": 1222,
+   "OBUF": 35,
+   "RAMB36E1": 12
+  }
+ },
+ {
+  "config": "accel_12x12_nodsp",
+  "rows": 12,
+  "cols": 12,
+  "mode": "nodsp",
+  "pnr_ok": true,
+  "fmax_mhz_by_seed": {
+   "1": 66.17,
+   "2": 66.57,
+   "3": 67.6
+  },
+  "fmax_mhz_median": 66.57,
+  "fmax_mhz_best": 67.6,
+  "fmax_target_mhz": 100,
+  "ecp5_util": {
+   "DCCA": [
+    1,
+    56
+   ],
+   "DP16KD": [
+    36,
+    208
+   ],
+   "TRELLIS_COMB": [
+    71506,
+    83640
+   ],
+   "TRELLIS_FF": [
+    10666,
+    83640
+   ],
+   "TRELLIS_IO": [
+    91,
+    365
+   ]
+  },
+  "critical_path_best_seed": "g_act[0].g_bank.u_ram.mem.0.0 -> u_core.g_row[0].g_col[0].u_pe.p_out_TRELLIS_FF_Q",
+  "ecp5_cells": {
+   "$scopeinfo": 187,
+   "CCU2C": 2357,
+   "DP16KD": 36,
+   "L6MUX21": 5602,
+   "LUT4": 66102,
+   "PFUMX": 17725,
+   "TRELLIS_FF": 10666
+  },
+  "xc7_cells": {
+   "BUFG": 1,
+   "CARRY4": 1313,
+   "FDRE": 10423,
+   "IBUF": 56,
+   "INV": 54,
+   "LUT1": 152,
+   "LUT2": 5949,
+   "LUT3": 4466,
+   "LUT4": 3635,
+   "LUT5": 4678,
+   "LUT6": 30361,
+   "MUXF7": 10684,
+   "MUXF8": 2743,
+   "OBUF": 35,
+   "RAMB36E1": 18
+  }
+ },
+ {
+  "config": "accel_16x16_nodsp",
+  "rows": 16,
+  "cols": 16,
+  "mode": "nodsp",
+  "pnr_ok": false,
+  "syn_error": "yosys ran out of memory (std::bad_alloc under the run_syn.sh memory cap)",
+  "ecp5_cells": {},
+  "xc7_cells": {}
+ }
+]

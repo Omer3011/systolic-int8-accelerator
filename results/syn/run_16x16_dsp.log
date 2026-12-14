@@ -1,0 +1,27 @@
+[accel_16x16_dsp] yosys synth_ecp5 
+Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
+Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:43
+Warning: Replacing memory \sk_v with list of registers. See rtl/systolic_core.sv:42
+Warning: Replacing memory \w_q with list of registers. See rtl/systolic_core.sv:0
+Warning: Replacing memory \p_q with list of registers. See rtl/systolic_core.sv:0
+Warning: Replacing memory \v_q with list of registers. See rtl/systolic_core.sv:0
+Warning: Replacing memory \a_q with list of registers. See rtl/systolic_core.sv:0
+[accel_16x16_dsp] nextpnr-ecp5 seed 1 (target 100 MHz)
+ERROR: Unable to place cell 'u_core.g_row[15].g_col[4].u_pe.prod_MULT18X18D_P0', no BELs remaining to implement cell type 'MULT18X18D'
+0 warnings, 1 error
+[accel_16x16_dsp] nextpnr FAILED (seed 1)
+[accel_16x16_dsp] yosys synth_xilinx -family xc7 (estimate only)
+Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
+Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:43
+Warning: Replacing memory \sk_v with list of registers. See rtl/systolic_core.sv:42
+Warning: Replacing memory \w_q with list of registers. See rtl/systolic_core.sv:0
+Warning: Replacing memory \p_q with list of registers. See rtl/systolic_core.sv:0
+Warning: Replacing memory \v_q with list of registers. See rtl/systolic_core.sv:0
+Warning: Replacing memory \a_q with list of registers. See rtl/systolic_core.sv:0
+Warning: Resizing cell port $paramod$497a74648842204804211c373269b4df4bb8b823\sram_sdp.mem.0.0.DIADI from 64 bits to 32 bits.
+Warning: Resizing cell port $paramod$497a74648842204804211c373269b4df4bb8b823\sram_sdp.mem.0.0.DIPADIP from 8 bits to 4 bits.
+Warning: Resizing cell port $paramod$497a74648842204804211c373269b4df4bb8b823\sram_sdp.mem.0.0.DOADO from 64 bits to 32 bits.
+Warning: Resizing cell port $paramod$497a74648842204804211c373269b4df4bb8b823\sram_sdp.mem.0.0.DOBDO from 64 bits to 32 bits.
+Warning: Resizing cell port $paramod$497a74648842204804211c373269b4df4bb8b823\sram_sdp.mem.0.0.DOPADOP from 8 bits to 4 bits.
+Warning: Resizing cell port $paramod$497a74648842204804211c373269b4df4bb8b823\sram_sdp.mem.0.0.DOPBDOP from 8 bits to 4 bits.
+[accel_16x16_dsp] done
