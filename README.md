@@ -10,10 +10,11 @@ A weight-stationary (TPU-v1-style) systolic array for INT8×INT8→INT32 GEMM, w
 | 3 | Skew/deskew + parameterized core (4×4, 8×8, 16×16, 3×5) | ✅ bit-exact + cycle-exact, 6/6 mutants killed |
 | 4 | Buffers, controller, top-level tiled GEMM | ✅ lock-step with top model, bit-exact, 18/18 mutants killed |
 | 5 | Synthesis / P&R sweep (ECP5-85F + xc7 estimate) | ✅ 4×4–12×12 routed; 16×16 does not fit (see below) |
-| 6 | Benchmarks | next |
-| 7–9 | Optimizations, MLP demo, docs | – |
+| 6 | Benchmarks: RTL cycle counts, projected throughput, CPU baselines | ✅ 12 GEMMs bit-exact; host cycles match the planner exactly |
+| 7 | Optimizations (BRAM output register, weight double-buffering, …) | next |
+| 8–9 | MLP demo, docs | – |
 
-No benchmark or power numbers exist yet. None will be reported until a run produces them. There is no FPGA board, so Fmax is nextpnr's post-route estimate, not a hardware measurement.
+No power numbers are reported: the open-source flow has no power estimator and there is no board. There is no FPGA board, so Fmax is nextpnr's post-route estimate, and accelerator time is a projection: RTL-simulated cycles ÷ that Fmax.
 
 ## Verified results so far (from `results/*.log`)
 - **PE:** every output checked every cycle against a Python reference: all 65,536 (a, w) pairs, 693 corner vectors (including INT32 wrap), 20,000 fully random vectors and mid-stream reset. Passes on Verilator 5.032 and Icarus 12.
@@ -64,6 +65,28 @@ Target: Lattice LFE5U-85F-CABGA381. yosys 0.52 `synth_ecp5` then nextpnr-ecp5 0.
   - Register counts are lower than on ECP5 because each DSP48E1 absorbs a PE's accumulator register.
 - **Not reported:** power (the open-source flow has no power estimator), and host-I/O timing (no pin constraints, since there is no board).
 
+## Benchmarks (Phase 6, `results/bench/summary.md`)
+Cubic INT8 GEMMs (64³, 128³, 256³) run on the RTL (Verilator, 1024-entry buffers, the synthesized size) exactly as a host would drive them over the 32-bit port, one access per clock. GEMMs that don't fit the buffers are split into independent jobs by `model/blocking.py`; partial sums over K blocks are added on the host. Every result is bit-exact against NumPy, every job's hardware cycle counter matches the closed form, and the measured host cycles equal the planner's prediction exactly.
+
+256³ (16.8 M MACs):
+
+| Array | Jobs | Compute util. | MACs/cycle compute | MACs/cycle end-to-end | Fmax used | Projected GOPS compute / end-to-end (peak) |
+|---|---|---|---|---|---|---|
+| 4×4 | 64 | 86.5% | 13.8 | 10.4 | 71.3 MHz | 1.97 / 1.49 (2.28) |
+| 8×8 | 32 | 74.4% | 47.6 | 27.3 | 71.0 MHz | 6.76 / 3.88 (9.09) |
+| 12×12 | 24 | 67.2% | 96.8 | 39.2 | 66.6 MHz | 12.9 / 5.21 (19.2) |
+| 16×16 (sim only, does not fit) | 8 | 73.5% | 188.3 | 58.7 | – | – |
+
+Measured CPU baselines on the same machine (Ryzen 7 7730U, WSL2), 256³, compute-only: Python loops 0.018 GOPS, NumPy int32 0.87, C triple loop -O2 1.79, C vectorized -O3 -march=native 10.6, NumPy float32 OpenBLAS 52 (1 thread) / 261 (16 threads).
+
+![256^3 GOPS](docs/bench_gops_256.png)
+
+What the numbers say:
+- **End-to-end, the host port dominates.** At 12×12 and 256³, the array is busy for 173 k cycles but the job takes 428 k: 60% of the time is spent moving operands and INT32 results over the 32-bit port, and every job reloads its operands. Result read-back alone is M·N words.
+- **The best routed accelerator (12×12) beats the scalar CPU code but not tuned code.** Projected end-to-end it is 2.9× faster than the C triple loop and 6× faster than NumPy's integer matmul at 256³, but 2× slower than auto-vectorized C on one core and 10–50× slower than OpenBLAS SGEMM. That is the expected place for a 144-MAC array at 67 MHz against a 16-thread AVX2 CPU; peak is 19 GOPS.
+- **Utilization falls with array size** (86% at 4×4 → 67% at 12×12) because each tile pays an R-cycle weight load and an R+C−2 drain, and buffer capacity caps how many rows (M) a job can stream.
+- Phase 7 targets exactly these: weight double-buffering (hide the load), a block-RAM output register (Fmax), and fewer host transfers.
+
 ![4x4 wavefront from RTL VCD](docs/waves/core_4x4_wavefront.png)
 
 ## Layout
@@ -72,6 +95,7 @@ Target: Lattice LFE5U-85F-CABGA381. yosys 0.52 `synth_ecp5` then nextpnr-ecp5 0.
 - `model/`: `golden.py` (bit-exact NumPy reference), `cycle_model.py` (core timing spec), `accel_model.py` (top-level timing spec), `driver.py` (host driver: address map, tiling, padding)
 - `tb/`: `test_models.py`, `test_accel_model.py` (pytest); `test_pe.py`, `test_core.py`, `test_sram.py`, `test_accel.py` (cocotb); `run_rtl.py` (runner)
 - `syn/`: `run_syn.sh` (one config: yosys → nextpnr ECP5 + xc7 estimate), `sweep.sh` (all configs), `collect.py` (→ `results/syn/summary.{md,json}`)
+- `bench/`: `cpu_baselines.py` + `gemm_c.c` (CPU baselines), `report.py` (→ `results/bench/summary.{md,json}`, plot); RTL benchmark testbench `tb/bench_accel.py`; blocking planner `model/blocking.py`
 - `scripts/`: `run_all.sh`, `lint.sh`, `mutation_check.sh`, `check_env.sh`, `vcd_wavefront.py`
 - `results/`: logs behind every number above; `env.txt` holds the exact tool versions
 
@@ -80,5 +104,6 @@ Toolchain (once, in WSL Ubuntu): `sudo apt install iverilog verilator yosys next
 ```
 wsl -d Ubuntu -- bash -lc "cd ~/ai-acc && bash scripts/run_all.sh"
 wsl -d Ubuntu -- bash -lc "cd ~/ai-acc && RUN_SYN=1 JOBS=1 bash scripts/run_all.sh"   # + synthesis/P&R sweep (takes hours)
+wsl -d Ubuntu -- bash -lc "cd ~/ai-acc && RUN_BENCH=1 bash scripts/run_all.sh"            # + Phase 6 benchmarks (needs results/syn)
 ```
 The synthesis sweep needs a lot of memory. Each tool is capped at `SYN_MEM_GB` (default 6). Use `JOBS=1` when WSL has 8 GB or less.

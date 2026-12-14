@@ -1,0 +1,65 @@
+[
+ {
+  "rows": 4,
+  "cols": 4,
+  "M": 64,
+  "K": 64,
+  "N": 64,
+  "macs": 262144,
+  "block_shape_mkn": [
+   64,
+   64,
+   64
+  ],
+  "jobs": 1,
+  "compute_cycles": 18947,
+  "active_cycles": 16384,
+  "host_cycles": 25095,
+  "utilization_compute": 0.8647,
+  "macs_per_cycle_compute": 13.84,
+  "macs_per_cycle_end_to_end": 10.45,
+  "bit_exact": true
+ },
+ {
+  "rows": 4,
+  "cols": 4,
+  "M": 128,
+  "K": 128,
+  "N": 128,
+  "macs": 2097152,
+  "block_shape_mkn": [
+   64,
+   64,
+   64
+  ],
+  "jobs": 8,
+  "compute_cycles": 151576,
+  "active_cycles": 131072,
+  "host_cycles": 200760,
+  "utilization_compute": 0.8647,
+  "macs_per_cycle_compute": 13.84,
+  "macs_per_cycle_end_to_end": 10.45,
+  "bit_exact": true
+ },
+ {
+  "rows": 4,
+  "cols": 4,
+  "M": 256,
+  "K": 256,
+  "N": 256,
+  "macs": 16777216,
+  "block_shape_mkn": [
+   64,
+   64,
+   64
+  ],
+  "jobs": 64,
+  "compute_cycles": 1212608,
+  "active_cycles": 1048576,
+  "host_cycles": 1606080,
+  "utilization_compute": 0.8647,
+  "macs_per_cycle_compute": 13.84,
+  "macs_per_cycle_end_to_end": 10.45,
+  "bit_exact": true
+ }
+]

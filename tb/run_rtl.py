@@ -97,3 +97,18 @@ def test_core_rtl(rows, cols):
         params={"ROWS": rows, "COLS": cols},
         env={"ROWS": rows, "COLS": cols, "CORE_NGEMM": n},
         tag=f"_{rows}x{cols}")
+
+
+def _bench_sizes():
+    return [tuple(int(x) for x in s.lower().split("x"))
+            for s in os.environ.get("BENCH_ARRAYS", "4x4,8x8,12x12,16x16").split(",")]
+
+
+@pytest.mark.skipif(os.environ.get("BENCH", "0") != "1", reason="benchmark: set BENCH=1")
+@pytest.mark.parametrize("rows,cols", _bench_sizes(), ids=lambda v: str(v))
+def test_bench_rtl(rows, cols):
+    """Phase 6 benchmark at the synthesized buffer depth (1024); writes results/bench/rtl_RxC.json."""
+    p = {"ROWS": rows, "COLS": cols, "ACT_DEPTH": 1024, "W_DEPTH": 1024, "ACC_DEPTH": 1024}
+    run("accel_top", ACCEL_SRC, "bench_accel", params=p,
+        env={**p, "BENCH_SIZES": os.environ.get("BENCH_SIZES", "64,128,256")},
+        tag=f"_{rows}x{cols}_d1024")

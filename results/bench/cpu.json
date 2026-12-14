@@ -1,0 +1,193 @@
+{
+ "meta": {
+  "cpu": "AMD Ryzen 7 7730U with Radeon Graphics",
+  "logical_cpus": 16,
+  "os": "Linux-6.18.33.2-microsoft-standard-WSL2-x86_64-with-glibc2.43",
+  "python": "3.14.4",
+  "numpy": "2.5.5",
+  "gcc": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "note": "WSL2 on Windows 11; timings are wall-clock compute only"
+ },
+ "rows": [
+  {
+   "impl": "python_loops",
+   "n": 64,
+   "reps": 3,
+   "median_s": 0.028240025000002333,
+   "min_s": 0.027831718000015826,
+   "gops": 0.0186,
+   "bit_exact": true,
+   "note": ""
+  },
+  {
+   "impl": "numpy_int32",
+   "n": 64,
+   "reps": 20,
+   "median_s": 0.00029713550003407363,
+   "min_s": 0.00028856900001983377,
+   "gops": 1.7645,
+   "bit_exact": true,
+   "note": ""
+  },
+  {
+   "impl": "numpy_f32_blas_16t",
+   "n": 64,
+   "reps": 50,
+   "median_s": 1.3716000012209406e-05,
+   "min_s": 1.350600001615021e-05,
+   "gops": 38.2246,
+   "bit_exact": true,
+   "note": "different data (same distribution); exact vs its own int64 reference"
+  },
+  {
+   "impl": "numpy_f32_blas_1t",
+   "n": 64,
+   "reps": 50,
+   "median_s": 1.3605999981791683e-05,
+   "min_s": 1.3475000002927118e-05,
+   "gops": 38.5336,
+   "bit_exact": true,
+   "note": "different data (same distribution); exact vs its own int64 reference"
+  },
+  {
+   "impl": "c_ijk_O2",
+   "n": 64,
+   "reps": 19,
+   "median_s": 0.000269292,
+   "min_s": 0.000268782,
+   "gops": 1.9469,
+   "bit_exact": true,
+   "note": "gcc -O2, first rep dropped"
+  },
+  {
+   "impl": "c_ikj_O3_native",
+   "n": 64,
+   "reps": 19,
+   "median_s": 5.4413e-05,
+   "min_s": 5.4223e-05,
+   "gops": 9.6353,
+   "bit_exact": true,
+   "note": "gcc -O3 -march=native, first rep dropped"
+  },
+  {
+   "impl": "python_loops",
+   "n": 128,
+   "reps": 3,
+   "median_s": 0.23020645899998726,
+   "min_s": 0.22653780799998913,
+   "gops": 0.0182,
+   "bit_exact": true,
+   "note": ""
+  },
+  {
+   "impl": "numpy_int32",
+   "n": 128,
+   "reps": 20,
+   "median_s": 0.005111124999984895,
+   "min_s": 0.004964637000000494,
+   "gops": 0.8206,
+   "bit_exact": true,
+   "note": ""
+  },
+  {
+   "impl": "numpy_f32_blas_16t",
+   "n": 128,
+   "reps": 50,
+   "median_s": 3.40789999881963e-05,
+   "min_s": 2.7672999976857682e-05,
+   "gops": 123.0759,
+   "bit_exact": true,
+   "note": "different data (same distribution); exact vs its own int64 reference"
+  },
+  {
+   "impl": "numpy_f32_blas_1t",
+   "n": 128,
+   "reps": 50,
+   "median_s": 8.279250002374283e-05,
+   "min_s": 8.210600003621948e-05,
+   "gops": 50.6604,
+   "bit_exact": true,
+   "note": "different data (same distribution); exact vs its own int64 reference"
+  },
+  {
+   "impl": "c_ijk_O2",
+   "n": 128,
+   "reps": 19,
+   "median_s": 0.002258798,
+   "min_s": 0.00223368,
+   "gops": 1.8569,
+   "bit_exact": true,
+   "note": "gcc -O2, first rep dropped"
+  },
+  {
+   "impl": "c_ikj_O3_native",
+   "n": 128,
+   "reps": 19,
+   "median_s": 0.000408488,
+   "min_s": 0.000407655,
+   "gops": 10.2679,
+   "bit_exact": true,
+   "note": "gcc -O3 -march=native, first rep dropped"
+  },
+  {
+   "impl": "python_loops",
+   "n": 256,
+   "reps": 3,
+   "median_s": 1.8668314290000012,
+   "min_s": 1.8640788999999813,
+   "gops": 0.018,
+   "bit_exact": true,
+   "note": ""
+  },
+  {
+   "impl": "numpy_int32",
+   "n": 256,
+   "reps": 10,
+   "median_s": 0.03849088099997289,
+   "min_s": 0.03823901200001956,
+   "gops": 0.8718,
+   "bit_exact": true,
+   "note": ""
+  },
+  {
+   "impl": "numpy_f32_blas_16t",
+   "n": 256,
+   "reps": 50,
+   "median_s": 0.00012866999998095707,
+   "min_s": 0.00010023999999475564,
+   "gops": 260.779,
+   "bit_exact": true,
+   "note": "different data (same distribution); exact vs its own int64 reference"
+  },
+  {
+   "impl": "numpy_f32_blas_1t",
+   "n": 256,
+   "reps": 50,
+   "median_s": 0.0006455084999856808,
+   "min_s": 0.000608386999999766,
+   "gops": 51.9814,
+   "bit_exact": true,
+   "note": "different data (same distribution); exact vs its own int64 reference"
+  },
+  {
+   "impl": "c_ijk_O2",
+   "n": 256,
+   "reps": 9,
+   "median_s": 0.018784153,
+   "min_s": 0.018741912,
+   "gops": 1.7863,
+   "bit_exact": true,
+   "note": "gcc -O2, first rep dropped"
+  },
+  {
+   "impl": "c_ikj_O3_native",
+   "n": 256,
+   "reps": 9,
+   "median_s": 0.003168619,
+   "min_s": 0.003123734,
+   "gops": 10.5896,
+   "bit_exact": true,
+   "note": "gcc -O3 -march=native, first rep dropped"
+  }
+ ]
+}
