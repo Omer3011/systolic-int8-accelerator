@@ -11,17 +11,19 @@ A weight-stationary (TPU-v1-style) systolic array for INT8×INT8→INT32 GEMM, w
 | 4 | Buffers, controller, top-level tiled GEMM | ✅ lock-step with top model, bit-exact, 18/18 mutants killed |
 | 5 | Synthesis / P&R sweep (ECP5-85F + xc7 estimate) | ✅ 4×4–12×12 routed; 16×16 does not fit (see below) |
 | 6 | Benchmarks: RTL cycle counts, projected throughput, CPU baselines | ✅ 12 GEMMs bit-exact; host cycles match the planner exactly |
-| 7 | Optimizations (BRAM output register, weight double-buffering, …) | next |
-| 8–9 | MLP demo, docs | – |
+| 7 | Optimizations: core input register stage, weight double-buffering, registered bank select | ✅ utilization 67–87% → 93–99.9% at 256³; Fmax +13–32%; 27/27 mutants killed |
+| 8–9 | MLP demo, docs | next |
 
 No power numbers are reported: the open-source flow has no power estimator and there is no board. There is no FPGA board, so Fmax is nextpnr's post-route estimate, and accelerator time is a projection: RTL-simulated cycles ÷ that Fmax.
 
 ## Verified results so far (from `results/*.log`)
+Unless a line says otherwise, the RTL tests run on the Phase 7 design (`DBUF=1, PIPE_IN=1`) **and** on the v1 configuration (`DBUF=0, PIPE_IN=0`). The PE and core also run with one and with two weight banks.
+
 - **PE:** every output checked every cycle against a Python reference: all 65,536 (a, w) pairs, 693 corner vectors (including INT32 wrap), 20,000 fully random vectors and mid-stream reset. Passes on Verilator 5.032 and Icarus 12.
 - **Core:** the RTL runs in lock-step with `model/cycle_model.py`, and `out_valid`/`out_c` are compared **every cycle**. Random GEMM tiles (uniform, extreme and sparse data, with random input bubbles): 1,000 at 4×4 and 300 each at 8×8, 16×16 and 3×5 on Verilator; 200 per size on Icarus. Every one is bit-exact against NumPy.
 - **Latency:** measured as exactly `R + C − 1` cycles at every size. Single-tile time is exactly `2R + C + M − 2` (spec §3).
-- **Accelerator (`accel_top`):** the RTL runs in lock-step with `model/accel_model.py`, a register-level model of the whole top level. Every cycle it compares `busy`, `done`, host read data and the internal controller/accumulator signals (core `in_valid`/`w_load`/`out_valid`, ACC write, both perf counters). Each run covers 60 random tiled GEMMs with M, K, N including non-multiples of the array size, run back-to-back on stale buffers; directed shapes; exact-capacity fills; host traffic while busy; reset mid-job; and zero-size jobs. All 8 tests pass at 4×4, 8×8, 12×12, 16×16 and 3×5 on Verilator and at 4×4, 8×8 and 3×5 on Icarus (`results/rtl_*.log`). 12×3 and 1×1 also passed in one-off Verilator runs that are not part of `run_all.sh`. Every result is bit-exact against NumPy, and the hardware cycle counter equals the closed form in spec §4.4 exactly.
-- **Testbench strength:** 18 injected bugs are all detected by a failing assertion (`scripts/mutation_check.sh`). Six are in the core: unsigned multiply, missing valid gate, 16-bit accumulator, skew off-by-one, reversed deskew, misaligned out_valid. Twelve are in the top level: write-first RAM, missing first-K clear, no read-modify-write, inter-tile drain one cycle short, `done` one cycle early, reversed weight order, stuck ACT/ACC base, host writes or start not blocked while busy, perf counter counting idle, wrong ACC bank select.
+- **Accelerator (`accel_top`):** the RTL runs in lock-step with `model/accel_model.py`, a register-level model of the whole top level. Every cycle it compares `busy`, `done`, host read data and the internal controller/accumulator signals (core `in_valid`/`w_load`/`out_valid`, ACC write, both perf counters). Each run covers 60 random tiled GEMMs with M, K, N including non-multiples of the array size, run back-to-back on stale buffers; directed shapes; exact-capacity fills; host traffic while busy; reset mid-job; and zero-size jobs. All 8 tests pass at 4×4, 8×8, 12×12, 16×16, 3×5 and 1×4 on Verilator and at 4×4, 8×8 and 3×5 on Icarus, for both configurations (`results/rtl_*.log`). The other two configurations (DBUF only, PIPE_IN only) pass at 4×4. Every result is bit-exact against NumPy, and the hardware cycle counter equals the cycle recurrence in spec §4.4 exactly.
+- **Testbench strength:** 27 injected bugs are all detected by a failing assertion (`scripts/mutation_check.sh`). The 18 from Phases 3–4 are listed below. Phase 7 added nine: wrong weight bank in the PE, a load writing both banks, the skew dropping the tag, the tag not one edge early, no drain wait before reloading a bank, the in-flight limit ignored, M = 1 tiles streamed back to back (caught only at 1×4, so 1×4 is in the regression), the stream bank stuck, and the input-stage flag one edge early. Phases 3–4: Six are in the core: unsigned multiply, missing valid gate, 16-bit accumulator, skew off-by-one, reversed deskew, misaligned out_valid. Twelve are in the top level: write-first RAM, missing first-K clear, no read-modify-write, inter-tile drain one cycle short, `done` one cycle early, reversed weight order, stuck ACT/ACC base, host writes or start not blocked while busy, perf counter counting idle, wrong ACC bank select.
 - **Lint:** clean under Verilator `-Wall`, Icarus `-g2012` and Yosys `hierarchy -check; proc; check -assert`, for every module and for `accel_top` at 1×1, 3×5, 8×8, 12×3 and 16×16.
 
 Measured v1 single-tile utilization (cycle counts from RTL simulation, no weight double-buffering):
@@ -32,16 +34,16 @@ Measured v1 single-tile utilization (cycle counts from RTL simulation, no weight
 | 8×8 | 42.1% (38 cyc) | 74.4% (86 cyc) |
 | 16×16 | 25.8% (62 cyc) | 58.2% (110 cyc) |
 
-Measured whole-accelerator utilization on multi-tile GEMMs (core-active cycles ÷ busy cycles, from the hardware perf counters; K = 4R, N = 4C, so 16 tiles):
+Measured whole-accelerator utilization on multi-tile GEMMs (core-active cycles ÷ busy cycles, from the hardware perf counters; K = 4R, N = 4C, so 16 tiles), v1 → Phase 7:
 
 | Array | M=16 | M=64 | MACs/cycle at M=64 (peak R·C) |
 |---|---|---|---|
-| 4×4 | 61.1% (419 cyc) | 86.3% (1187 cyc) | 13.8 (16) |
-| 8×8 | 41.9% (611 cyc) | 74.3% (1379 cyc) | 47.5 (64) |
-| 12×12 | 31.9% (803 cyc) | 65.2% (1571 cyc) | 93.9 (144) |
-| 16×16 | 25.7% (995 cyc) | 58.1% (1763 cyc) | 148.7 (256) |
+| 4×4 | 61.1% → 94.8% (419 → 270 cyc) | 86.3% → 98.7% (1187 → 1038 cyc) | 13.8 → 15.8 (16) |
+| 8×8 | 41.9% → 79.0% (611 → 324 cyc) | 74.3% → 97.5% (1379 → 1050 cyc) | 47.5 → 62.4 (64) |
+| 12×12 | 31.9% → 61.0% (803 → 420 cyc) | 65.2% → 96.4% (1571 → 1062 cyc) | 93.9 → 138.9 (144) |
+| 16×16 | 25.7% → 49.6% (995 → 516 cyc) | 58.1% → 95.3% (1763 → 1074 cyc) | 148.7 → 244.1 (256) |
 
-These cycles count from the start command to `done` and exclude the host's buffer load/unload over the 32-bit port. The weight-load bubble (R cycles per tile) and fill/drain (R+C−2) dominate for larger arrays. Phase 7's weight double-buffering and back-to-back tile streaming target this directly.
+These cycles count from the start command to `done` and exclude the host's buffer load/unload over the 32-bit port. In v1 the weight-load bubble (R cycles per tile) and fill/drain (R+C−2) dominate for larger arrays. With double-buffering, tiles stream back to back once M ≥ 2R+C−2; only the first load and the final drain remain. At M = 16 the larger arrays still wait for the next bank to drain.
 
 ## Synthesis and place-and-route (Phase 5, `results/syn/summary.md`)
 Target: Lattice LFE5U-85F-CABGA381. yosys 0.52 `synth_ecp5` then nextpnr-ecp5 0.9, with real placement and routing at a 100 MHz constraint and 3 seeds per configuration. Buffers are 3 × 1024 entries. `dsp` maps each PE multiplier to a MULT18X18D; `nodsp` forces LUT multipliers.
@@ -58,7 +60,7 @@ Target: Lattice LFE5U-85F-CABGA381. yosys 0.52 `synth_ecp5` then nextpnr-ecp5 0.
 | 16×16 nodsp | synthesis aborted: yosys ran out of memory under the 6 GB cap (WSL has ~7 GB) | | | | |
 
 - **12×12 is the largest array that fits this device.** It fits either way: with DSPs (144 of 156) or with LUT multipliers (85% of logic). 16×16 does not fit with DSPs. With LUTs it would need roughly 1.8× the 12×12 logic, so it would not fit either. That last point is an extrapolation: its synthesis never finished, so it was not measured.
-- **The 100 MHz target is not met.** In every configuration the critical path is the same: activation block-RAM read (5.8 ns clock-to-out, output not registered) → operand mux → PE(0,0) multiplier → `p_out` register. Adding a register stage on the block-RAM output is a Phase 7 optimization, which will be measured before and after.
+- **The 100 MHz target is not met.** In every v1 configuration the critical path is the same: activation block-RAM read (5.8 ns clock-to-out, output not registered) → operand mux → PE(0,0) multiplier → `p_out` register. Phase 7 removes this path (next section).
 - **Fmax falls at 12×12 with DSPs.** 144 of the 156 DSPs are in use, and the likely cause is that the placer has to spread the multipliers across the die's fixed DSP columns. That has not been verified from the placement. LUT multipliers hold about 66–71 MHz.
 - **Xilinx 7-series (resource estimate only: yosys `synth_xilinx`, no place-and-route, no timing):**
   - With DSPs: 16 / 64 / 144 / 256 DSP48E1 and 731 / 954 / 1,446 / 1,773 LUTs at 4×4 / 8×8 / 12×12 / 16×16.
@@ -85,7 +87,50 @@ What the numbers say:
 - **End-to-end, the host port dominates.** At 12×12 and 256³, the array is busy for 173 k cycles but the job takes 428 k: 60% of the time is spent moving operands and INT32 results over the 32-bit port, and every job reloads its operands. Result read-back alone is M·N words.
 - **The best routed accelerator (12×12) beats the scalar CPU code but not tuned code.** Projected end-to-end it is 2.9× faster than the C triple loop and 6× faster than NumPy's integer matmul at 256³, but 2× slower than auto-vectorized C on one core and 10–50× slower than OpenBLAS SGEMM. That is the expected place for a 144-MAC array at 67 MHz against a 16-thread AVX2 CPU; peak is 19 GOPS.
 - **Utilization falls with array size** (86% at 4×4 → 67% at 12×12) because each tile pays an R-cycle weight load and an R+C−2 drain, and buffer capacity caps how many rows (M) a job can stream.
-- Phase 7 targets exactly these: weight double-buffering (hide the load), a block-RAM output register (Fmax), and fewer host transfers.
+- Phase 7 addresses the first two (next section). Fewer host transfers is not done yet.
+
+## Optimizations (Phase 7, `results/syn/summary.md`, `results/bench/summary.md`)
+Each optimization is a parameter of `accel_top`, so every step can be synthesized and simulated on its own. `DBUF=0, PIPE_IN=0` reproduces the v1 schedule cycle for cycle; the tests check this against the Phase 4 closed form. Design details are in spec §3 and §4.4.
+
+1. **`PIPE_IN`: a register stage between the buffer read data and the core.** It breaks the v1 critical path (block-RAM read → PE(0,0) multiplier) and costs one cycle per job.
+2. **`DBUF`: double-buffered weights.**
+   - Each PE has two weight registers, and each activation carries a 1-bit tag naming its bank.
+   - Tile *t+1*'s weights shift into the idle bank while tile *t* streams.
+   - The controller became a load engine and a stream engine. Per-bank counters block a reload until the last activation using that bank has left the array.
+3. **Registered bank select.**
+   - The first version of DBUF put the bank mux directly in front of the multiplier. Synthesis showed this cancelled most of the PIPE_IN gain, for example 8×8 DSP fell back from 79.0 to 66.8 MHz.
+   - The fix sends the tag one edge ahead of its activation, so each PE registers the selected weight.
+   - It adds no latency and the arithmetic is unchanged.
+
+Fmax, MHz (median of 3 nextpnr seeds; ECP5-85F; same flow as Phase 5). Each column adds one step. "–" means that combination was not synthesized.
+
+| Config | v1 (Phase 5) | new RTL, v1 schedule | + PIPE_IN | + DBUF, mux before multiplier | + registered select (final) | Final best seed |
+|---|---|---|---|---|---|---|
+| 4×4 dsp | 68.2 | 68.8 | 86.7 | 82.3 | **90.0** | 92.1 |
+| 8×8 dsp | 66.7 | 65.4 | 79.0 | 66.8 | **81.3** | 81.5 |
+| 12×12 dsp | 53.7 | 56.7 | 67.5 | 53.6 | **60.5** | 61.9 |
+| 4×4 nodsp | 71.3 | – | – | 84.5 | **87.0** | 87.2 |
+| 8×8 nodsp | 71.0 | – | 84.0 | 75.7 | **83.5** | 84.3 |
+| 12×12 nodsp | 66.6 | – | – | 69.8 | **79.9** | 84.8 |
+
+Final resources (LUT4 / FF): 4×4 dsp 2,451 / 2,077; 8×8 dsp 5,761 / 6,341; 12×12 dsp 10,861 / 13,295; 4×4 nodsp 7,822; 8×8 nodsp 34,387 (41%); 12×12 nodsp 71,727 (85%). DSP and EBR use is unchanged from v1. The extra flip-flops are mostly the second weight bank and the registered weight: 16 per PE.
+
+- **Where the critical path moved.**
+  - 4×4: it is now the accumulator read-modify-write (ACC block-RAM read → adder → write data).
+  - 8×8 and 12×12: it is the PE multiply-accumulate itself (weight or activation register → multiplier → 32-bit add → `p_out`).
+  - Further Fmax gains therefore need a pipelined MAC (one more cycle of core latency) or a registered ACC read.
+- **12×12 DSP is the exception.** It lands at 60.5 MHz, below the PIPE_IN-only build's 67.5 MHz. Its seeds spread widely (58.4–61.9 vs 57.1–68.6), and with 144 of 156 DSPs in use placement is tight. Throughput is still higher, because utilization rose from 67% to 93%. The cause was not investigated further.
+
+256³ GEMM, v1 → Phase 7 (RTL-simulated cycles, all bit-exact; projected GOPS use the fastest routed configuration of each size):
+
+| Array | Compute util. | Compute cycles | End-to-end cycles | Fmax MHz | Proj. GOPS compute | Proj. GOPS end-to-end |
+|---|---|---|---|---|---|---|
+| 4×4 | 86.5% → 99.9% | 1,212,608 → 1,049,472 | 1,606,080 → 1,442,944 | 71.3 → 90.0 | 1.97 → 2.88 | 1.49 → 2.09 |
+| 8×8 | 74.4% → 99.7% | 352,352 → 262,976 | 614,624 → 525,248 | 71.0 → 83.5 | 6.76 → 10.66 | 3.88 → 5.34 |
+| 12×12 | 67.2% → 93.3% | 173,344 → 124,816 | 428,464 → 379,936 | 66.6 → 79.9 | 12.9 → 21.5 | 5.21 → 7.05 |
+| 16×16 (sim only) | 73.5% → 99.4% | 89,112 → 65,936 | 285,752 → 262,576 | – | – | – |
+
+The 12×12 utilization stops at 93% because 256 is padded to 264. Compute throughput rose 46–67%, but end-to-end only 35–40%. The host port now dominates even more: at 12×12 the array is busy for 33% of the end-to-end time. Projected end-to-end, the 12×12 accelerator now reaches 0.67× the throughput of auto-vectorized C on one core (it was 0.49×), and OpenBLAS is still 7–37× faster.
 
 ![4x4 wavefront from RTL VCD](docs/waves/core_4x4_wavefront.png)
 
@@ -104,6 +149,6 @@ Toolchain (once, in WSL Ubuntu): `sudo apt install iverilog verilator yosys next
 ```
 wsl -d Ubuntu -- bash -lc "cd ~/ai-acc && bash scripts/run_all.sh"
 wsl -d Ubuntu -- bash -lc "cd ~/ai-acc && RUN_SYN=1 JOBS=1 bash scripts/run_all.sh"   # + synthesis/P&R sweep (takes hours)
-wsl -d Ubuntu -- bash -lc "cd ~/ai-acc && RUN_BENCH=1 bash scripts/run_all.sh"            # + Phase 6 benchmarks (needs results/syn)
+wsl -d Ubuntu -- bash -lc "cd ~/ai-acc && RUN_BENCH=1 bash scripts/run_all.sh"            # + benchmarks of the Phase 7 design (needs results/syn)
 ```
 The synthesis sweep needs a lot of memory. Each tool is capped at `SYN_MEM_GB` (default 6). Use `JOBS=1` when WSL has 8 GB or less.

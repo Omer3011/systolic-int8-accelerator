@@ -2,20 +2,20 @@
 2029335.00ns INFO     cocotb.accel_top                   4x4 128^3: 8 jobs, compute 131184 cyc (15.99 MACs/cyc, util 0.9991), end-to-end 180368 cyc (11.63 MACs/cyc), bit-exact
 16460055.00ns INFO     cocotb.accel_top                   4x4 256^3: 64 jobs, compute 1049472 cyc (15.99 MACs/cyc, util 0.9991), end-to-end 1442944 cyc (11.63 MACs/cyc), bit-exact
 16460055.00ns INFO     cocotb.regression                  bench_accel.bench_gemms passed
-                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0           16460055.00          33.27     494792.80  **
+                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0           16460055.00          34.35     479125.78  **
 102735.00ns INFO     cocotb.accel_top                   8x8 64^3: 1 jobs, compute 4122 cyc (63.6 MACs/cyc, util 0.9937), end-to-end 10270 cyc (25.53 MACs/cyc), bit-exact
 759375.00ns INFO     cocotb.accel_top                   8x8 128^3: 4 jobs, compute 32872 cyc (63.8 MACs/cyc, util 0.9968), end-to-end 65656 cyc (31.94 MACs/cyc), bit-exact
 6012495.00ns INFO     cocotb.accel_top                   8x8 256^3: 32 jobs, compute 262976 cyc (63.8 MACs/cyc, util 0.9968), end-to-end 525248 cyc (31.94 MACs/cyc), bit-exact
 6012495.00ns INFO     cocotb.regression                  bench_accel.bench_gemms passed
-                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0            6012495.00          28.54     210656.37  **
+                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0            6012495.00          26.87     223780.52  **
  94055.00ns INFO     cocotb.accel_top                   12x12 64^3: 1 jobs, compute 2342 cyc (111.93 MACs/cyc, util 0.7773), end-to-end 9402 cyc (27.88 MACs/cyc), bit-exact
 591255.00ns INFO     cocotb.accel_top                   12x12 128^3: 4 jobs, compute 15640 cyc (134.09 MACs/cyc, util 0.9312), end-to-end 49712 cyc (42.19 MACs/cyc), bit-exact
 4391095.00ns INFO     cocotb.accel_top                   12x12 256^3: 24 jobs, compute 124816 cyc (134.42 MACs/cyc, util 0.9334), end-to-end 379936 cyc (44.16 MACs/cyc), bit-exact
 4391095.00ns INFO     cocotb.regression                  bench_accel.bench_gemms passed
-                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0            4391095.00          40.10     109502.34  **
+                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0            4391095.00          29.85     147093.71  **
  72255.00ns INFO     cocotb.accel_top                   16x16 64^3: 1 jobs, compute 1074 cyc (244.08 MACs/cyc, util 0.9534), end-to-end 7222 cyc (36.3 MACs/cyc), bit-exact
 400495.00ns INFO     cocotb.accel_top                   16x16 128^3: 1 jobs, compute 8242 cyc (254.45 MACs/cyc, util 0.9939), end-to-end 32822 cyc (63.89 MACs/cyc), bit-exact
 3026415.00ns INFO     cocotb.accel_top                   16x16 256^3: 8 jobs, compute 65936 cyc (254.45 MACs/cyc, util 0.9939), end-to-end 262576 cyc (63.89 MACs/cyc), bit-exact
 3026415.00ns INFO     cocotb.regression                  bench_accel.bench_gemms passed
-                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0            3026415.00          34.77      87048.92  **
-4 passed, 15 deselected in 384.24s (0:06:24)
+                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0            3026415.00         145.35      20820.96  **
+4 passed, 15 deselected in 455.72s (0:07:35)

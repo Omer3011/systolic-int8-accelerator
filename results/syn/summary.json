@@ -1290,12 +1290,12 @@
   "variant": "d1p1",
   "pnr_ok": true,
   "fmax_mhz_by_seed": {
-   "1": 64.52,
-   "2": 69.75,
-   "3": 70.32
+   "1": 79.86,
+   "2": 84.8,
+   "3": 79.16
   },
-  "fmax_mhz_median": 69.75,
-  "fmax_mhz_best": 70.32,
+  "fmax_mhz_median": 79.86,
+  "fmax_mhz_best": 84.8,
   "fmax_target_mhz": 100,
   "ecp5_util": {
    "DCCA": [
@@ -1307,11 +1307,11 @@
     208
    ],
    "TRELLIS_COMB": [
-    61470,
+    71727,
     83640
    ],
    "TRELLIS_FF": [
-    12144,
+    13295,
     83640
    ],
    "TRELLIS_IO": [
@@ -1319,30 +1319,30 @@
     365
    ]
   },
-  "critical_path_best_seed": "u_core.g_row[0].g_col[10].u_pe.t_out_TRELLIS_FF_Q -> u_core.g_row[11].g_col[0].u_pe.p_out_TRELLIS_FF_Q",
+  "critical_path_best_seed": "u_core.g_row[4].g_col[7].u_pe.a_out_TRELLIS_FF_Q_1 -> u_core.g_row[4].g_col[8].u_pe.p_out_TRELLIS_FF_Q",
   "ecp5_cells": {
    "$scopeinfo": 187,
    "CCU2C": 2405,
    "DP16KD": 36,
-   "L6MUX21": 2339,
-   "LUT4": 55946,
-   "PFUMX": 10036,
-   "TRELLIS_FF": 12144
+   "L6MUX21": 4577,
+   "LUT4": 66203,
+   "PFUMX": 15497,
+   "TRELLIS_FF": 13295
   },
   "xc7_cells": {
    "BUFG": 1,
    "CARRY4": 1339,
-   "FDRE": 12089,
+   "FDRE": 13240,
    "IBUF": 56,
    "INV": 88,
-   "LUT1": 8,
-   "LUT2": 5748,
-   "LUT3": 5433,
-   "LUT4": 17221,
-   "LUT5": 1342,
-   "LUT6": 32486,
-   "MUXF7": 18027,
-   "MUXF8": 4328,
+   "LUT1": 156,
+   "LUT2": 6042,
+   "LUT3": 8005,
+   "LUT4": 3541,
+   "LUT5": 4810,
+   "LUT6": 30564,
+   "MUXF7": 10828,
+   "MUXF8": 2742,
    "OBUF": 35,
    "RAMB36E1": 18
   }

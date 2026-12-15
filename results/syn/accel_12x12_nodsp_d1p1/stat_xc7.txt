@@ -239,25 +239,26 @@
 
 === $paramod$bc92ef3879847632694dd7bf640ee34a1a76b774\pe ===
 
-   Number of wires:                403
-   Number of wire bits:           1083
-   Number of public wires:          17
-   Number of public wire bits:     152
+   Number of wires:                296
+   Number of wire bits:            925
+   Number of public wires:          21
+   Number of public wire bits:     184
    Number of ports:                 16
    Number of port bits:            120
    Number of memories:               0
    Number of memory bits:            0
    Number of processes:              0
-   Number of cells:                643
+   Number of cells:                527
      CARRY4                          8
-     FDRE                           58
-     LUT2                           35
-     LUT3                           36
-     LUT4                          119
-     LUT5                            9
-     LUT6                          223
-     MUXF7                         125
-     MUXF8                          30
+     FDRE                           66
+     LUT1                            1
+     LUT2                           38
+     LUT3                           53
+     LUT4                           24
+     LUT5                           33
+     LUT6                          210
+     MUXF7                          75
+     MUXF8                          19
 
 === $paramod$c8187e9af0f46bf7da1f388916b929e457a022bc\delay_line ===
 
@@ -411,8 +412,8 @@
 
 === accel_top ===
 
-   Number of wires:                708
-   Number of wire bits:           6087
+   Number of wires:                712
+   Number of wire bits:           6062
    Number of public wires:          78
    Number of public wire bits:    2561
    Number of ports:                 10
@@ -420,22 +421,22 @@
    Number of memories:               0
    Number of memory bits:            0
    Number of processes:              0
-   Number of cells:               2856
+   Number of cells:               2806
      $paramod$497a74648842204804211c373269b4df4bb8b823\sram_sdp     18
      $paramod$ccce98a4c711f9758657ad2da85c24889fe05733\systolic_core      1
      BUFG                            1
      CARRY4                        187
-     FDRE                          965
+     FDRE                          964
      IBUF                           56
      INV                            88
-     LUT1                            8
-     LUT2                          708
-     LUT3                          249
+     LUT1                           12
+     LUT2                          570
+     LUT3                          373
      LUT4                           85
-     LUT5                           46
-     LUT6                          374
-     MUXF7                          27
-     MUXF8                           8
+     LUT5                           58
+     LUT6                          324
+     MUXF7                          28
+     MUXF8                           6
      OBUF                           35
 
 === design hierarchy ===
@@ -469,29 +470,29 @@
        $paramod$edb6509416f1eaf1193c656d4062c7852d8f97a8\delay_line      1
        $paramod$f35b06609a6503d8c814602bef6ede660314032a\delay_line      1
 
-   Number of wires:              60990
-   Number of wire bits:         188850
-   Number of public wires:        4668
-   Number of public wire bits:   47372
+   Number of wires:              45586
+   Number of wire bits:         166073
+   Number of public wires:        5244
+   Number of public wire bits:   51980
    Number of ports:               2546
    Number of port bits:          20576
    Number of memories:               0
    Number of memory bits:            0
    Number of processes:              0
-   Number of cells:              98219
+   Number of cells:              81465
      BUFG                            1
      CARRY4                       1339
-     FDRE                        12089
+     FDRE                        13240
      IBUF                           56
      INV                            88
-     LUT1                            8
-     LUT2                         5748
-     LUT3                         5433
-     LUT4                        17221
-     LUT5                         1342
-     LUT6                        32486
-     MUXF7                       18027
-     MUXF8                        4328
+     LUT1                          156
+     LUT2                         6042
+     LUT3                         8005
+     LUT4                         3541
+     LUT5                         4810
+     LUT6                        30564
+     MUXF7                       10828
+     MUXF8                        2742
      OBUF                           35
      RAMB36E1                       18
 

@@ -24,7 +24,7 @@ ECP5 = LFE5U-85F-CABGA381, yosys synth_ecp5 + nextpnr-ecp5, real place-and-route
 | accel_12x12_dsp_d1p1 | ok | 60.5 / 61.93 (58.39, 60.5, 61.93) | 10861 / 83640 | 13295 / 83640 | 144 / 156 | 36 / 208 | 91 / 365 |
 | accel_4x4_nodsp_d1p1 | ok | 86.95 / 87.15 (85.35, 86.95, 87.15) | 7822 / 83640 | 2077 / 83640 | 0 | 12 / 208 | 91 / 365 |
 | accel_8x8_nodsp_d1p1 | ok | 83.52 / 84.3 (81.19, 83.52, 84.3) | 34387 / 83640 | 6341 / 83640 | 0 | 24 / 208 | 91 / 365 |
-| accel_12x12_nodsp_d1p1 | ok | 69.75 / 70.32 (64.52, 69.75, 70.32) | 61470 / 83640 | 12144 / 83640 | 0 | 36 / 208 | 91 / 365 |
+| accel_12x12_nodsp_d1p1 | ok | 79.86 / 84.8 (79.86, 84.8, 79.16) | 71727 / 83640 | 13295 / 83640 | 0 | 36 / 208 | 91 / 365 |
 
 Critical paths (best seed):
 
@@ -46,7 +46,7 @@ Critical paths (best seed):
 - accel_12x12_dsp_d1p1: `u_core.g_row[5].g_col[4].u_pe.g_dbuf.w_cur_TRELLIS_FF_Q_6 -> u_core.g_row[5].g_col[4].u_pe.p_out_TRELLIS_FF_Q`
 - accel_4x4_nodsp_d1p1: `g_acc[0].g_bank.u_ram.mem.0.0 -> g_acc[0].g_bank.u_ram.wdata_TRELLIS_FF_DI`
 - accel_8x8_nodsp_d1p1: `u_core.g_row[2].g_col[5].u_pe.a_out_TRELLIS_FF_Q_4 -> u_core.g_row[2].g_col[6].u_pe.p_out_TRELLIS_FF_Q_4`
-- accel_12x12_nodsp_d1p1: `u_core.g_row[0].g_col[10].u_pe.t_out_TRELLIS_FF_Q -> u_core.g_row[11].g_col[0].u_pe.p_out_TRELLIS_FF_Q`
+- accel_12x12_nodsp_d1p1: `u_core.g_row[4].g_col[7].u_pe.a_out_TRELLIS_FF_Q_1 -> u_core.g_row[4].g_col[8].u_pe.p_out_TRELLIS_FF_Q`
 - accel_16x16_dsp P&R error: `ERROR: Unable to place cell 'u_core.g_row[15].g_col[4].u_pe.prod_MULT18X18D_P0', no BELs remaining to implement cell type 'MULT18X18D'`
 
 ## Xilinx 7-series estimate (yosys synth_xilinx stat; no P&R, no timing)
@@ -73,4 +73,4 @@ Critical paths (best seed):
 | accel_12x12_dsp_d1p1 | 6183 | 7480 | 0 | 187 | 144 | 18 / 0 |
 | accel_4x4_nodsp_d1p1 | 6579 | 1886 | 0 | 251 | 0 | 6 / 0 |
 | accel_8x8_nodsp_d1p1 | 24139 | 6170 | 0 | 667 | 0 | 12 / 0 |
-| accel_12x12_nodsp_d1p1 | 62238 | 12089 | 0 | 1339 | 0 | 18 / 0 |
+| accel_12x12_nodsp_d1p1 | 53118 | 13240 | 0 | 1339 | 0 | 18 / 0 |

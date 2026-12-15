@@ -160,7 +160,7 @@ def plot(rtl, cpu, n=256):
         ax.text(v * 1.08, i, f"{v:.3g}", va="center", fontsize=7, color=ink2)
     ax.set_xlim(min(b[1] for b in bars) / 2, max(b[1] for b in bars) * 4)
     ax.set_xlabel("GOPS (log scale; 1 MAC = 2 ops)", fontsize=8.5, color=ink2)
-    ax.set_title(f"INT8 GEMM {n}×{n}×{n}: measured CPU vs projected accelerator (v1 and optimized)",
+    ax.set_title(f"INT8 GEMM {n}³: measured CPU vs projected accelerator",
                  fontsize=10, color=ink, loc="left")
     ax.grid(axis="x", color=grid, linewidth=0.8)
     ax.set_axisbelow(True)
