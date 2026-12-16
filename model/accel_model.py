@@ -16,7 +16,7 @@ Controller: a weight-load engine and an activation-stream engine (spec section 4
     PIPE_IN adds one register stage between the SRAM read data / flags and the core.
 Output side: core row in state s -> ACC read at edge s (plus a capture stage) -> ACC write at edge s+1,
     acc[n*M+m] = (k == 0 ? 0 : acc[n*M+m]) + row   (32-bit wrap)
-POSTPROC (spec 4.5): rows of the last K tile also enter a 5-stage pipeline
+POSTPROC (spec 4.5): rows of the last K tile also enter a 6-stage pipeline
     (capture, bias add, shift+saturate, multiply, round-shift) and are written, clamped
     and packed as INT8, to the OUT buffer 5 edges after their ACC write.
 """
@@ -102,9 +102,9 @@ class AccelModel:
         self.perf_cycles = self.perf_active = 0
         self.out_m = self.out_k = self.out_base = self.out_n = 0
         self.s1_valid = self.s1_first = self.s1_last = False
-        # post-processing stages q1..q5: (valid, addr, per-column values); data not reset
+        # post-processing stages q1..q6: (valid, addr, per-column values); data not reset
         zero = [0] * self.cfg.cols
-        self.q = [(False, 0, zero, zero)] + [(False, 0, zero)] * 4
+        self.q = [(False, 0, zero, zero)] + [(False, 0, zero)] * 5
         self.s1_addr = 0
         self.s1_row = np.zeros(self.cfg.cols, dtype=np.int64)
         self.host_rvalid = False
@@ -140,7 +140,7 @@ class AccelModel:
         return AccelOutputs(
             busy=self.busy, done=self.done, host_rvalid=self.host_rvalid, host_rdata=rdata,
             core_in_valid=self.core_in_valid, core_w_load=self.core_w_load,
-            core_out_valid=self.core.outputs().valid, acc_we=self.s1_valid, out_we=self.q[4][0],
+            core_out_valid=self.core.outputs().valid, acc_we=self.s1_valid, out_we=self.q[5][0],
             perf_cycles=self.perf_cycles, perf_active=self.perf_active)
 
     def _csr_value(self, idx: int) -> int:
@@ -217,12 +217,12 @@ class AccelModel:
         if self.s1_valid:
             for j in range(C):
                 self.acc.mem[self.s1_addr & self.acc.mask, j] = acc_wdata[j] & M32
-        q5v, q5a, q5d = self.q[4]
-        if self.pp and q5v:
+        q6v, q6a, q6d = self.q[5]
+        if self.pp and q6v:
             lo = 0 if self.reg_relu else -128
-            ys = [max(lo, min(127, v)) for v in q5d]
+            ys = [max(lo, min(127, v)) for v in q6d]
             for g, w in enumerate(pack_int8_words(ys, cfg.out_banks)):
-                self.out.mem[q5a & self.out.mask, g] = w
+                self.out.mem[q6a & self.out.mask, g] = w
 
         # ---- core edge (inputs: registered SRAM outputs, or the PIPE_IN stage)
         a_src, w_src = (self.p_a, self.p_w) if self.pipe else (self.act.rdata, self.wgt.rdata)
@@ -364,13 +364,14 @@ class AccelModel:
         # ---- post-processing pipeline (data registers are unconditional, as in the RTL)
         pre, post = self.reg_shift & 0x1F, (self.reg_shift >> 8) & 0x1F
         rnd = (1 << (post - 1)) if post else 0
-        q1, q2, q3, q4, _ = self.q
+        q1, q2, q3, q4, q5, _ = self.q
         n_q = [(self.s1_valid and self.s1_last, self.s1_addr, acc_wdata,
                 [to_s32(self.bias.rdata[j]) for j in range(C)]),
                (q1[0], q1[1], [to_s32(x + b) for x, b in zip(q1[2], q1[3])]),
                (q2[0], q2[1], [max(SAT18_MIN, min(SAT18_MAX, x >> pre)) for x in q2[2]]),
                (q3[0], q3[1], [t * self.reg_mult for t in q3[2]]),
-               (q4[0], q4[1], [(u + rnd) >> post for u in q4[2]])]
+               (q4[0], q4[1], [u + rnd for u in q4[2]]),
+               (q5[0], q5[1], [w >> post for w in q5[2]])]
         n_s1_addr = (self.out_base + self.out_m) & (cfg.acc_depth - 1)
         n_s1_row = core_out.c.copy()
 

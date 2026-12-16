@@ -69,7 +69,7 @@ def test_cycle_formula_hand_checked():
     # stream 18-20; + 9 drain = 29
     assert accel_job_cycles(3, 3, 1, 4, 4, True, False) == 29
     # post-processing adds its 5-edge pipeline to the final drain
-    assert accel_job_cycles(3, 3, 1, 4, 4, True, False, True) == 29 + PP_LATENCY == 34
+    assert accel_job_cycles(3, 3, 1, 4, 4, True, False, True) == 29 + PP_LATENCY == 35
 
 
 def test_v1_recurrence_equals_closed_form_sweep():

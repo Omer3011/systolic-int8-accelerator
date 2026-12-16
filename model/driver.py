@@ -49,7 +49,7 @@ CSR_PP_CTRL = 11     # R/W: bit0 ReLU
 CSR_PP_MULT = 12     # R/W [15:0]: requantization multiplier
 CSR_PP_SHIFT = 13    # R/W: [4:0] pre-shift, [12:8] post-shift
 CSR_BIAS_DEPTH = 14  # R
-PP_LATENCY = 5       # extra drain edges with POSTPROC=1 (spec 4.5)
+PP_LATENCY = 6       # extra drain edges with POSTPROC=1 (spec 4.5)
 ID_MAGIC = 0xA1CC
 CNT_MAX = (1 << 16) - 1
 

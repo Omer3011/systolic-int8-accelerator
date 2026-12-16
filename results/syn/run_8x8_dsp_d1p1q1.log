@@ -11,13 +11,13 @@ Warning: Replacing memory \t_q with list of registers. See rtl/systolic_core.sv:
 Warning: Replacing memory \v_q with list of registers. See rtl/systolic_core.sv:0
 Warning: Replacing memory \a_q with list of registers. See rtl/systolic_core.sv:0
 [accel_8x8_dsp_d1p1q1] nextpnr-ecp5 seed 1 (target 100 MHz)
-Warning: Max frequency for clock '$glbnet$clk$TRELLIS_IO_IN': 69.58 MHz (FAIL at 100.00 MHz)
+Warning: Max frequency for clock '$glbnet$clk$TRELLIS_IO_IN': 76.73 MHz (FAIL at 100.00 MHz)
 1 warning, 0 errors
 [accel_8x8_dsp_d1p1q1] nextpnr-ecp5 seed 2 (target 100 MHz)
-Warning: Max frequency for clock '$glbnet$clk$TRELLIS_IO_IN': 71.18 MHz (FAIL at 100.00 MHz)
+Warning: Max frequency for clock '$glbnet$clk$TRELLIS_IO_IN': 79.80 MHz (FAIL at 100.00 MHz)
 1 warning, 0 errors
 [accel_8x8_dsp_d1p1q1] nextpnr-ecp5 seed 3 (target 100 MHz)
-Warning: Max frequency for clock '$glbnet$clk$TRELLIS_IO_IN': 62.29 MHz (FAIL at 100.00 MHz)
+Warning: Max frequency for clock '$glbnet$clk$TRELLIS_IO_IN': 73.62 MHz (FAIL at 100.00 MHz)
 1 warning, 0 errors
 [accel_8x8_dsp_d1p1q1] yosys synth_xilinx -family xc7 (estimate only)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21

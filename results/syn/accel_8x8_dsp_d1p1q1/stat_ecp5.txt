@@ -3,22 +3,22 @@
 
 === accel_top ===
 
-   Number of wires:              16353
-   Number of wire bits:          54887
-   Number of public wires:       16353
-   Number of public wire bits:   54887
+   Number of wires:              10835
+   Number of wire bits:          49023
+   Number of public wires:       10835
+   Number of public wire bits:   49023
    Number of ports:                 10
    Number of port bits:             91
    Number of memories:               0
    Number of memory bits:            0
    Number of processes:              0
-   Number of cells:              24138
+   Number of cells:              19095
      $scopeinfo                    103
      CCU2C                        1651
      DP16KD                         36
-     L6MUX21                      1422
-     LUT4                        10443
+     L6MUX21                       281
+     LUT4                         7822
      MULT18X18D                     72
-     PFUMX                        2585
-     TRELLIS_FF                   7826
+     PFUMX                         981
+     TRELLIS_FF                   8149
 

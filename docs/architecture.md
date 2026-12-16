@@ -81,4 +81,4 @@ under `results/` (see [results.md](results.md)).
 - The 32-bit host port dominates end-to-end time; there is no DMA or wider bus.
 - 16×16 does not fit the ECP5-85F: it needs 256 multipliers (the device has 156 DSPs), and the
   LUT-multiplier build is estimated at ~1.8× the 12×12 logic (85%). 12×12 is the largest routed size.
-- Post-processing costs 12–14% Fmax; the stage-5 shift could be split to recover it (not done).
+- Post-processing costs 5–6% Fmax at 4×4 and 8×8 (after splitting the rounding stage; 12–14% before). 12×12 was not re-synthesized with the final pipeline.

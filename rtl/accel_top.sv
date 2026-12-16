@@ -54,7 +54,7 @@ module accel_top #(
     localparam int OUT_BB    = $clog2(OUT_BANKS);
     localparam int OUT_PB    = 1 << OUT_BB;
     localparam int BIAS_AW   = $clog2(BIAS_DEPTH);
-    localparam int PP_LAT    = (POSTPROC != 0) ? 5 : 0;  // post-processing pipeline after the ACC write
+    localparam int PP_LAT    = (POSTPROC != 0) ? 6 : 0;  // post-processing pipeline after the ACC write
     // After a tile's last row is issued: edges until its weight bank may be reloaded.
     // After the last tile: edges until the last ACC write (done rises on that edge).
     localparam int DRAIN_MID  = (ROWS + COLS > 2) ? ROWS + COLS - 2 : 1;
@@ -374,29 +374,32 @@ module accel_top #(
     // ------------------------------------------------------------------ INT8 post-processing (spec 4.5)
     // Rows written to ACC on the last K tile (s1_last) also run through
     //   q1 capture (sum, bias) -> q2 x = sum + bias -> q3 t = sat18(x >>> pre)
-    //   -> q4 u = t * mult -> q5 v = (u + rnd) >>> post -> OUT write of clamp(v) (packed INT8).
+    //   -> q4 u = t * mult -> q5 w = u + rnd -> q6 v = w >>> post -> OUT write of clamp(v) (packed INT8).
+    // The rounding add and the variable shift are separate stages, and rnd is registered from the
+    // CSR, so no stage has a CSR decode + 35-bit add + barrel shift in series.
     generate
         if (POSTPROC != 0) begin : g_pp
-            logic                  q1_v, q2_v, q3_v, q4_v, q5_v;
-            logic [ACC_AW-1:0]     q1_a, q2_a, q3_a, q4_a, q5_a;
+            logic                  q1_v, q2_v, q3_v, q4_v, q5_v, q6_v;
+            logic [ACC_AW-1:0]     q1_a, q2_a, q3_a, q4_a, q5_a, q6_a;
             /* verilator lint_off UNUSEDSIGNAL */  // padding banks beyond OUT_BANKS
             logic [OUT_PB*32-1:0]  out_wdata;
             /* verilator lint_on UNUSEDSIGNAL */
-            logic signed [34:0]    rnd;
+            logic signed [34:0]    rnd, rnd_q;
             logic signed [16:0]    mult_s;
             assign rnd    = (reg_post == 5'd0) ? 35'sd0 : (35'sd1 <<< (reg_post - 5'd1));
             assign mult_s = $signed({1'b0, reg_mult});
-            assign out_we = q5_v;
+            assign out_we = q6_v;
+            always_ff @(posedge clk) rnd_q <= rnd;  // CSRs are static while busy
             always_ff @(posedge clk) begin
-                if (rst) {q1_v, q2_v, q3_v, q4_v, q5_v} <= '0;
-                else     {q1_v, q2_v, q3_v, q4_v, q5_v} <= {s1_valid && s1_last, q1_v, q2_v, q3_v, q4_v};
+                if (rst) {q1_v, q2_v, q3_v, q4_v, q5_v, q6_v} <= '0;
+                else     {q1_v, q2_v, q3_v, q4_v, q5_v, q6_v} <= {s1_valid && s1_last, q1_v, q2_v, q3_v, q4_v, q5_v};
             end
-            always_ff @(posedge clk) {q1_a, q2_a, q3_a, q4_a, q5_a} <= {s1_addr, q1_a, q2_a, q3_a, q4_a};
+            always_ff @(posedge clk) {q1_a, q2_a, q3_a, q4_a, q5_a, q6_a} <= {s1_addr, q1_a, q2_a, q3_a, q4_a, q5_a};
             for (b = 0; b < OUT_PB * 4; b++) begin : g_col
                 if (b < COLS) begin : g_on
                     logic signed [31:0] q1_x, q1_b, q2_x, x_sh;
                     logic signed [17:0] q3_t;
-                    logic signed [34:0] q4_u, q5_v_d;
+                    logic signed [34:0] q4_u, q5_w, q6_v_d;
                     logic signed [7:0]  y;
                     assign x_sh = q2_x >>> reg_pre;
                     always_ff @(posedge clk) begin  // data only; qualified by q*_v
@@ -406,12 +409,13 @@ module accel_top #(
                         q3_t   <= (x_sh > 32'sd131071)  ? 18'sd131071 :
                                   (x_sh < -32'sd131072) ? -18'sd131072 : x_sh[17:0];
                         q4_u   <= q3_t * mult_s;
-                        q5_v_d <= (q4_u + rnd) >>> reg_post;
+                        q5_w   <= q4_u + rnd_q;
+                        q6_v_d <= q5_w >>> reg_post;
                     end
                     always_comb begin
-                        if (q5_v_d > 35'sd127)                         y = 8'sd127;
-                        else if (q5_v_d < (reg_relu ? 35'sd0 : -35'sd128)) y = reg_relu ? 8'sd0 : -8'sd128;
-                        else                                           y = q5_v_d[7:0];
+                        if (q6_v_d > 35'sd127)                         y = 8'sd127;
+                        else if (q6_v_d < (reg_relu ? 35'sd0 : -35'sd128)) y = reg_relu ? 8'sd0 : -8'sd128;
+                        else                                           y = q6_v_d[7:0];
                     end
                     assign out_wdata[b*8 +: 8] = y;
                 end else begin : g_off
@@ -422,7 +426,7 @@ module accel_top #(
                 if (b < OUT_BANKS) begin : g_bank
                     sram_sdp #(.W(32), .DEPTH(ACC_DEPTH)) u_ram (
                         .clk(clk),
-                        .we(out_we), .waddr(q5_a), .wdata(out_wdata[b*32 +: 32]),
+                        .we(out_we), .waddr(q6_a), .wdata(out_wdata[b*32 +: 32]),
                         .re(!busy && host_re && h_is_out), .raddr(out_h_ent[ACC_AW-1:0]),
                         .rdata(out_rdata[b*32 +: 32]));
                 end else begin : g_pad

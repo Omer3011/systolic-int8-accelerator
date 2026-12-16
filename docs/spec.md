@@ -145,7 +145,7 @@ Two engines run concurrently:
 
 - **Load start.** Loading tile *t* may start when tile *t−NB* has issued its last row and **D = max(R+C−2, 1)** edges have passed since. At that point no activation using that bank is left in the array: the earliest edge legal under §3. A per-bank counter tracks this. Loads run back to back when allowed.
 - **Stream start.** Streaming tile *t* may start on the edge after its load issued the last weight row. Streams run back to back, except when M = 1. Then one idle edge separates them, so the ACC read-modify-write of row *m* in tile *k+1* reads after tile *k*'s write of the same row.
-- **Done.** After the last tile's last row, **DRAIN_LAST = R+C+1+PIPE_IN+5·POSTPROC** edges pass. The edge that raises `done` also writes the last ACC row, or with `POSTPROC` the last OUT row.
+- **Done.** After the last tile's last row, **DRAIN_LAST = R+C+1+PIPE_IN+6·POSTPROC** edges pass. The edge that raises `done` also writes the last ACC row, or with `POSTPROC` the last OUT row.
 
 With NB = 1 this is exactly the v1 schedule: load, stream, drain, then load again.
 
@@ -157,9 +157,9 @@ Y_t = 0 (t = 0);  max(X_{t-1}, E_{t-NB} + D)  (t ≥ NB);  X_{t-1}  (0 < t < NB)
 X_t = Y_t + R                                                                last weight read
 Z_t = X_0 (t = 0);  max(E_{t-1} + [M == 1], X_t)                             stream commits
 E_t = Z_t + M                                                                last activation read
-PERF_CYCLES = E_{T-1} + R + C + 1 + PIPE_IN + 5·POSTPROC,     PERF_ACTIVE = T·M
+PERF_CYCLES = E_{T-1} + R + C + 1 + PIPE_IN + 6·POSTPROC,     PERF_ACTIVE = T·M
 ```
-For v1 (`DBUF=0, PIPE_IN=0`) this reduces to the Phase 4 closed form `T·(R+M) + (T−1)·max(R+C−2, 1) + (R+C+1)` (`accel_job_cycles_v1`, tested equal). With `DBUF=1` and M ≥ 2R+C−2, tiles stream with no gaps: `PERF_CYCLES = R + T·M + R+C+1+PIPE_IN+5·POSTPROC`.
+For v1 (`DBUF=0, PIPE_IN=0`) this reduces to the Phase 4 closed form `T·(R+M) + (T−1)·max(R+C−2, 1) + (R+C+1)` (`accel_job_cycles_v1`, tested equal). With `DBUF=1` and M ≥ 2R+C−2, tiles stream with no gaps: `PERF_CYCLES = R + T·M + R+C+1+PIPE_IN+6·POSTPROC`.
 
 The start is written on edge *h*, and `done` reads 1 from state *h + PERF_CYCLES + 1*. By then every ACC entry is final.
 
@@ -178,7 +178,7 @@ y = clamp(v, ReLU ? 0 : -128, 127)         INT8
 ```
 This computes `y ≈ round(clamp((acc+bias) · mult / 2^(a+b)))`, symmetric quantization with zero point 0. The 18×16 multiply needs one 18×18 DSP per column, which keeps 12×12 within the ECP5-85F's 156 multipliers. The pre-shift costs precision only when |x| ≥ 2^17·2^a. The golden reference (`model.golden.postproc`) defines the result bit-exactly.
 
-**Pipeline.** The ACC write edge *e* (§4.4) also captures the row sum and the bias row. The bias is read with the ACC read, at address `out_n`. Stages at edges *e+1* … *e+4*: bias add, shift and saturate, multiply, round-shift. OUT is written at edge *e+5* with the clamped bytes. Different rows go to different OUT addresses, and OUT has its own write port, so the pipeline never stalls the array. It adds 5 edges to the final drain.
+**Pipeline.** The ACC write edge *e* (§4.4) also captures the row sum and the bias row. The bias is read with the ACC read, at address `out_n`. Stages at edges *e+1* … *e+5*: bias add, shift and saturate, multiply, rounding add, shift. OUT is written at edge *e+6* with the clamped bytes. The rounding add and the shift are separate stages so that neither shares a cycle with the other. (In the first Phase 8 version they were one stage, and it was the critical path at 4×4 and 8×8.) Different rows go to different OUT addresses, and OUT has its own write port, so the pipeline never stalls the array. It adds 6 edges to the final drain.
 
 ## 5. RTL coding subset
 The RTL must parse identically in Verilator 5.032, Icarus 12 (`-g2012`) and Yosys 0.52. Allowed: `logic`, `always_ff`, `always_comb`, `localparam`, `generate`, `$clog2`, `signed`, flattened packed vector ports. Not allowed: interfaces, structs, packages, unpacked-array ports.

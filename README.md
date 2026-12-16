@@ -136,9 +136,9 @@ The 12×12 utilization stops at 93% because 256 is padded to 264. Compute throug
 ![4x4 wavefront from RTL VCD](docs/waves/core_4x4_wavefront.png)
 
 ## INT8 post-processing and MLP demo (Phase 8, `results/mlp/`, `results/syn/summary.md`)
-With `POSTPROC=1`, the result of the last K tile also goes through a 5-stage side pipeline per column (spec §4.5):
+With `POSTPROC=1`, the result of the last K tile also goes through a 6-stage side pipeline per column (spec §4.5):
 `out = clamp(((sat18((acc + bias) >>> pre) · mult) + round) >>> post, relu ? 0 : −128, 127)`.
-The pipeline taps the accumulator write without changing it, so the array never stalls, the INT32 results stay readable, and the only cost is 5 extra drain cycles per job. Results land in an OUT buffer that packs 4 INT8 per 32-bit word, so reading them costs 4× fewer host reads. A BIAS buffer holds one INT32 bias per column for each N tile. The multiply is 18×16 bits, so it takes one DSP per column, and 12×12 still fits the 156 DSPs. `POSTPROC=0` gives exactly the Phase 7 design.
+The pipeline taps the accumulator write without changing it, so the array never stalls, the INT32 results stay readable, and the only cost is 6 extra drain cycles per job. Results land in an OUT buffer that packs 4 INT8 per 32-bit word, so reading them costs 4× fewer host reads. A BIAS buffer holds one INT32 bias per column for each N tile. The multiply is 18×16 bits, so it takes one DSP per column, and 12×12 still fits the 156 DSPs. `POSTPROC=0` gives exactly the Phase 7 design.
 
 **Verification:**
 - The register-level model and the RTL run in lock-step with post-processing jobs: random bias, multiplier, shifts and ReLU, plus saturation and extremes. Both the OUT bytes and the INT32 ACC are compared every cycle. Configurations: 4×4, 3×5, 1×4; `dpq` = 111, 000, 001, 110.
@@ -157,24 +157,25 @@ The pipeline taps the accumulator write without changing it, so the array never 
 
 | Array | Accelerator busy cycles (360 images, both layers) | MACs/cycle while busy | Host-port cycles total |
 |---|---|---|---|
-| 4×4 | 54,948 | 15.5 | 74,706 |
-| 8×8 | 14,586 | 58.4 | 33,921 |
-| 12×12 | 7,818 | 109.0 | 27,513 |
+| 4×4 | 54,960 | 15.5 | 74,718 |
+| 8×8 | 14,592 | 58.4 | 33,927 |
+| 12×12 | 7,824 | 109.0 | 27,519 |
 
 All busy-cycle counts equal the spec §4.4 recurrence exactly (asserted per job). 852,480 MACs are padded to array multiples. As in Phase 6, the 32-bit host port dominates end-to-end time.
 
-**Hardware cost** (ECP5-85F, DSP multipliers, Phase 7 design → + post-processing):
+**Hardware cost** (ECP5-85F, DSP multipliers). Columns: Phase 7 design → + post-processing, first version (rounding add and shift in one stage) → + post-processing, final (add and shift split; 6 stages). Fmax is the median of 3 seeds.
 
-| Array | Fmax median MHz | LUT4 cells | FF | DSP | EBR |
+| Array | Fmax MHz | LUT4 cells | FF | DSP | EBR |
 |---|---|---|---|---|---|
-| 4×4 | 90.0 → 77.3 | 2,451 → 6,798 | 2,077 → 2,882 | 16 → 20 | 12 → 18 |
-| 8×8 | 81.3 → 69.6 | 5,761 → 14,275 | 6,341 → 7,826 | 64 → 72 | 24 → 36 |
-| 12×12 | 60.5 → 53.3 | 10,861 → 23,684 | 13,295 → 15,460 | 144 → 156 (all) | 36 → 54 |
+| 4×4 | 90.0 → 77.3 → **85.3** | 2,451 → 6,798 → 5,547 | 2,077 → 2,882 → 3,065 | 16 → 20 | 12 → 18 |
+| 8×8 | 81.3 → 69.6 → **76.7** | 5,761 → 14,275 → 11,654 | 6,341 → 7,826 → 8,149 | 64 → 72 | 24 → 36 |
+| 12×12 | 60.5 → 53.3 → not re-run | 10,861 → 23,684 → – | 13,295 → 15,460 → – | 144 → 156 (all) | 36 → 54 |
 
-- Post-processing costs 12–14% of Fmax and roughly doubles the logic. Most of the logic is the two variable 35-bit shifters per column.
-- At 4×4 and 8×8 the critical path is now inside the new pipeline: the post-shift CSR → the stage-5 rounding shift. Splitting that stage, or decoding the shift amount into a registered mask, should recover most of the Fmax. Not done.
-- At 12×12 the critical path is still the PE multiply-accumulate.
-- 12×12 is from 2 seeds: seed 3 was stopped after ~5 h in the router without converging. The log is kept (`results/syn/accel_12x12_dsp_d1p1q1/`).
+- In the first version the critical path at 4×4 and 8×8 was inside the new pipeline: post-shift CSR → rounding add → 35-bit variable shift.
+- Splitting that stage, and registering the rounding constant, cut the Fmax cost from 12–14% to 5–6% and the extra logic by about 30%. It costs one more drain cycle per job.
+- The critical path has now left the post-processing logic. At 4×4 it is the ACC block-RAM read into the pipeline's first register; at 8×8 it is the PE multiply-accumulate, as in the Phase 7 design. The remaining gap at 8×8 (76.7 vs 81.3, best seeds 79.8 vs 81.5) is within the seed spread seen in Phase 7.
+- 12×12 was not re-synthesized with the final pipeline (3 seeds take 2–3 h). Its first-version numbers come from 2 seeds: seed 3 was stopped after ~5 h in the router without converging. The log is kept (`results/syn/accel_12x12_dsp_d1p1q1/`).
+- Before-fix synthesis numbers: `results/syn/summary_p8_combined_round.{md,json}`.
 - The LUT-multiplier (nodsp) builds were not run with post-processing.
 
 ## Layout

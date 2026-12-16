@@ -44,7 +44,7 @@ MUTANTS=(
   "pp_unsigned_mult|accel_top.sv|s/q4_u   <= q3_t \* mult_s;/q4_u   <= \$signed({17'd0, q3_t}) * mult_s;/|accel"
   "pp_bias_row_stuck|accel_top.sv|s/.raddr(busy ? out_n : acc_h_ent/.raddr(busy ? BIAS_AW'(0) : acc_h_ent/|accel"
   "pp_every_k_tile|accel_top.sv|s/<= {s1_valid \&\& s1_last, q1_v,/<= {s1_valid, q1_v,/|accel"
-  "pp_drain_short|accel_top.sv|s/(POSTPROC != 0) ? 5 : 0;/(POSTPROC != 0) ? 4 : 0;/|accel"
+  "pp_drain_short|accel_top.sv|s/(POSTPROC != 0) ? 6 : 0;/(POSTPROC != 0) ? 5 : 0;/|accel"
 )
 for m in "${MUTANTS[@]}"; do
   IFS='|' read -r name file expr sel sizes <<<"$m"

@@ -12,17 +12,17 @@
  "layers": {
   "layer1": {
    "jobs": 3,
-   "busy": 6609,
+   "busy": 6612,
    "macs": 737280
   },
   "layer2": {
    "jobs": 3,
-   "busy": 1209,
+   "busy": 1212,
    "macs": 115200
   }
  },
- "busy_cycles_total": 7818,
- "host_cycles_total": 27513,
+ "busy_cycles_total": 7824,
+ "host_cycles_total": 27519,
  "host_writes": 12129,
  "host_reads": 7566,
  "macs_total": 852480

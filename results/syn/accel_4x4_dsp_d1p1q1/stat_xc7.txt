@@ -182,34 +182,34 @@
 
 === accel_top ===
 
-   Number of wires:               1394
-   Number of wire bits:           8429
-   Number of public wires:         127
-   Number of public wire bits:    2392
+   Number of wires:               1406
+   Number of wire bits:           8521
+   Number of public wires:         131
+   Number of public wire bits:    2498
    Number of ports:                 10
    Number of port bits:             91
    Number of memories:               0
    Number of memory bits:            0
    Number of processes:              0
-   Number of cells:               4120
+   Number of cells:               4110
      $paramod$17db59c130df2ff0f1396f2e9c0dae85d383f322\systolic_core      1
      $paramod$497a74648842204804211c373269b4df4bb8b823\sram_sdp      7
      $paramod$ccc8c63c2e2d41ca07a6e18206d2765e171235dd\sram_sdp      4
      BUFG                            1
      CARRY4                        195
      DSP48E1                         4
-     FDRE                         1147
+     FDRE                         1148
      FDSE                           68
      IBUF                           56
      INV                           104
-     LUT1                           22
-     LUT2                          665
-     LUT3                          567
-     LUT4                          256
-     LUT5                          273
-     LUT6                          634
-     MUXF7                          51
-     MUXF8                          20
+     LUT1                           18
+     LUT2                          621
+     LUT3                          564
+     LUT4                          249
+     LUT5                          253
+     LUT6                          700
+     MUXF7                          53
+     MUXF8                          19
      OBUF                           35
      SRL16E                         10
 
@@ -229,31 +229,31 @@
      $paramod$497a74648842204804211c373269b4df4bb8b823\sram_sdp      7
      $paramod$ccc8c63c2e2d41ca07a6e18206d2765e171235dd\sram_sdp      4
 
-   Number of wires:               2489
-   Number of wire bits:          16579
-   Number of public wires:         756
-   Number of public wire bits:    8234
+   Number of wires:               2501
+   Number of wire bits:          16671
+   Number of public wires:         760
+   Number of public wire bits:    8340
    Number of ports:                385
    Number of port bits:           3487
    Number of memories:               0
    Number of memory bits:            0
    Number of processes:              0
-   Number of cells:               5627
+   Number of cells:               5617
      BUFG                            1
      CARRY4                        195
      DSP48E1                        20
-     FDRE                         1943
+     FDRE                         1944
      FDSE                           68
      IBUF                           56
      INV                           104
-     LUT1                           22
-     LUT2                          681
-     LUT3                          567
-     LUT4                          768
-     LUT5                          273
-     LUT6                          634
-     MUXF7                         179
-     MUXF8                          20
+     LUT1                           18
+     LUT2                          637
+     LUT3                          564
+     LUT4                          761
+     LUT5                          253
+     LUT6                          700
+     MUXF7                         181
+     MUXF8                          19
      OBUF                           35
      RAM64M                         44
      RAMB36E1                        7

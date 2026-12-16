@@ -18,8 +18,8 @@ the venv active). Tool versions are in `results/env.txt`.
 | Projected GOPS, 12×12 (compute / end-to-end) | 21.5 / 7.05 | `results/bench/summary.md` | same + `bench/report.py` |
 | CPU baselines (Python, NumPy, C -O2, OpenBLAS) | per method | `results/bench/cpu.json`, `results/bench_cpu.log` | `bench/cpu_baselines.py` |
 | MLP accuracy: float / INT8 reference / RTL | 97.50% / 97.22% / 97.22% | `results/mlp/train.json`, `results/mlp/rtl_*.json` | `bench/mlp_train.py` (Windows Python with scikit-learn), `scripts/run_all.sh` |
-| MLP cycles, 360 images, 8×8 | 14,586 busy / 33,921 host | `results/mlp/rtl_8x8.json` | `scripts/run_all.sh` |
-| Post-processing cost, 8×8 DSP | Fmax 81.3 → 69.6 MHz | `results/syn/summary.md` (`_d1p1` vs `_d1p1q1`) | `syn/sweep.sh` with `CONFIGS="8 dsp d1p1q1"` |
+| MLP cycles, 360 images, 8×8 | 14,592 busy / 33,927 host | `results/mlp/rtl_8x8.json` | `scripts/run_all.sh` |
+| Post-processing cost, 8×8 DSP | Fmax 81.3 → 76.7 MHz (first version: 69.6) | `results/syn/summary.md` (`_d1p1` vs `_d1p1q1`) | `syn/sweep.sh` with `CONFIGS="8 dsp d1p1q1"` |
 
 ## Plots and waveforms
 - `docs/bench_gops_256.png`: projected 256³ throughput vs CPU baselines (`bench/report.py`).
