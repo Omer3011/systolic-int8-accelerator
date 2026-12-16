@@ -8,14 +8,14 @@ MUTANT sram_write_first: killed -- AssertionError: assert 2694409554 == 11453246
 MUTANT acc_no_first_clear: killed -- AssertionError: cycle 117: host_rdata 0xffffee7d != model 0x31
 MUTANT acc_no_rmw: killed -- AssertionError: cycle 215: host_rdata 0xfffff505 != model 0xffffae33
 MUTANT drain_mid_short: killed -- AssertionError: cycle 189: core_w_load 1 != model 0
-MUTANT drain_last_short: sed did not apply (script bug)
+MUTANT drain_last_short: killed -- AssertionError: cycle 36: busy
 MUTANT weight_order: killed -- AssertionError: cycle 39: host_rdata 0xffffdfd1 != model 0xffffee4c
 MUTANT act_base_stuck: killed -- AssertionError: cycle 215: host_rdata 0xffffb83a != model 0xffffae33
 MUTANT out_base_stuck: killed -- AssertionError: cycle 305: host_rdata 0x0 != model 0xffffb8e4
 MUTANT write_while_busy: killed -- AssertionError: cycle 112: host_rdata 0x10b7 != model 0xa19
 MUTANT start_while_busy: killed -- AssertionError: cycle 59: perf_cycles 0 != model 15
 MUTANT perf_counts_idle: killed -- AssertionError: cycle 1: perf_cycles 1 != model 0
-MUTANT acc_bank_select: sed did not apply (script bug)
+MUTANT acc_bank_select: killed -- AssertionError: cycle 39: host_rdata 0xffffde59 != model 0xffffee4c
 MUTANT pe_wrong_bank: killed -- AssertionError: vector 703: got (-128, 1, 1, -5376, 42, -128) expected (-128, 1, 1, 16384, 42, -128)
 MUTANT pe_load_both_banks: killed -- AssertionError: vector 1: got (0, 0, 0, 0, -128, -128) expected (0, 0, 0, 0, -128, 0)
 MUTANT tag_not_early: killed -- AssertionError: cycle 235: host_rdata 0xfffff797 != model 0x33f
@@ -33,4 +33,4 @@ MUTANT pp_unsigned_mult: killed -- AssertionError: cycle 108: host_rdata 0x1f007
 MUTANT pp_bias_row_stuck: killed -- AssertionError: cycle 111: host_rdata 0x1f00000b != model 0x21031716
 MUTANT pp_every_k_tile: killed -- AssertionError: cycle 191: out_we 1 != model 0
 MUTANT pp_drain_short: killed -- AssertionError: cycle 36: busy
-surviving mutants: 2
+surviving mutants: 0

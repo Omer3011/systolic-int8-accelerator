@@ -13,18 +13,18 @@ A weight-stationary (TPU-v1-style) systolic array for INT8×INT8→INT32 GEMM, w
 | 6 | Benchmarks: RTL cycle counts, projected throughput, CPU baselines | ✅ 12 GEMMs bit-exact; host cycles match the planner exactly |
 | 7 | Optimizations: core input register stage, weight double-buffering, registered bank select | ✅ utilization 67–87% → 93–99.9% at 256³; Fmax +13–32%; 27/27 mutants killed |
 | 8 | INT8 post-processing (bias, requantize, ReLU) in hardware; quantized digits MLP on the RTL | ✅ MLP bit-exact on the RTL at 4×4, 8×8, 12×12; 97.2% accuracy (float 97.5%); 35/35 mutants killed |
-| 9 | Docs | next |
+| 9 | Docs: architecture overview, results index; full regression from a fresh clone | ✅ all steps pass (40 min, `results/*.log`) |
 
 No power numbers are reported: the open-source flow has no power estimator and there is no board. There is no FPGA board, so Fmax is nextpnr's post-route estimate, and accelerator time is a projection: RTL-simulated cycles ÷ that Fmax.
 
-## Verified results so far (from `results/*.log`)
+## Verified results (from `results/*.log`)
 Unless a line says otherwise, the RTL tests run on the Phase 7 design (`DBUF=1, PIPE_IN=1`) **and** on the v1 configuration (`DBUF=0, PIPE_IN=0`). The PE and core also run with one and with two weight banks.
 
 - **PE:** every output checked every cycle against a Python reference: all 65,536 (a, w) pairs, 693 corner vectors (including INT32 wrap), 20,000 fully random vectors and mid-stream reset. Passes on Verilator 5.032 and Icarus 12.
 - **Core:** the RTL runs in lock-step with `model/cycle_model.py`, and `out_valid`/`out_c` are compared **every cycle**. Random GEMM tiles (uniform, extreme and sparse data, with random input bubbles): 1,000 at 4×4 and 300 each at 8×8, 16×16 and 3×5 on Verilator; 200 per size on Icarus. Every one is bit-exact against NumPy.
 - **Latency:** measured as exactly `R + C − 1` cycles at every size. Single-tile time is exactly `2R + C + M − 2` (spec §3).
 - **Accelerator (`accel_top`):** the RTL runs in lock-step with `model/accel_model.py`, a register-level model of the whole top level. Every cycle it compares `busy`, `done`, host read data and the internal controller/accumulator signals (core `in_valid`/`w_load`/`out_valid`, ACC write, both perf counters). Each run covers 60 random tiled GEMMs with M, K, N including non-multiples of the array size, run back-to-back on stale buffers; directed shapes; exact-capacity fills; host traffic while busy; reset mid-job; and zero-size jobs. All 8 tests pass at 4×4, 8×8, 12×12, 16×16, 3×5 and 1×4 on Verilator and at 4×4, 8×8 and 3×5 on Icarus, for both configurations (`results/rtl_*.log`). The other two configurations (DBUF only, PIPE_IN only) pass at 4×4. Every result is bit-exact against NumPy, and the hardware cycle counter equals the cycle recurrence in spec §4.4 exactly.
-- **Testbench strength:** 27 injected bugs are all detected by a failing assertion (`scripts/mutation_check.sh`). The 18 from Phases 3–4 are listed below. Phase 7 added nine: wrong weight bank in the PE, a load writing both banks, the skew dropping the tag, the tag not one edge early, no drain wait before reloading a bank, the in-flight limit ignored, M = 1 tiles streamed back to back (caught only at 1×4, so 1×4 is in the regression), the stream bank stuck, and the input-stage flag one edge early. Phases 3–4: Six are in the core: unsigned multiply, missing valid gate, 16-bit accumulator, skew off-by-one, reversed deskew, misaligned out_valid. Twelve are in the top level: write-first RAM, missing first-K clear, no read-modify-write, inter-tile drain one cycle short, `done` one cycle early, reversed weight order, stuck ACT/ACC base, host writes or start not blocked while busy, perf counter counting idle, wrong ACC bank select.
+- **Testbench strength:** 35 injected bugs are all detected by a failing assertion (`scripts/mutation_check.sh`). The 8 post-processing bugs of Phase 8 are listed in that section; the 18 from Phases 3–4 are listed below. Phase 7 added nine: wrong weight bank in the PE, a load writing both banks, the skew dropping the tag, the tag not one edge early, no drain wait before reloading a bank, the in-flight limit ignored, M = 1 tiles streamed back to back (caught only at 1×4, so 1×4 is in the regression), the stream bank stuck, and the input-stage flag one edge early. Phases 3–4: Six are in the core: unsigned multiply, missing valid gate, 16-bit accumulator, skew off-by-one, reversed deskew, misaligned out_valid. Twelve are in the top level: write-first RAM, missing first-K clear, no read-modify-write, inter-tile drain one cycle short, `done` one cycle early, reversed weight order, stuck ACT/ACC base, host writes or start not blocked while busy, perf counter counting idle, wrong ACC bank select.
 - **Lint:** clean under Verilator `-Wall`, Icarus `-g2012` and Yosys `hierarchy -check; proc; check -assert`, for every module and for `accel_top` at 1×1, 3×5, 8×8, 12×3 and 16×16.
 
 Measured v1 single-tile utilization (cycle counts from RTL simulation, no weight double-buffering):
@@ -178,8 +178,10 @@ All busy-cycle counts equal the spec §4.4 recurrence exactly (asserted per job)
 - The LUT-multiplier (nodsp) builds were not run with post-processing.
 
 ## Layout
+- `docs/architecture.md`: block diagram, design decisions, verification approach, limitations
+- `docs/results.md`: every headline number → the file that holds it → the command that regenerates it
 - `docs/spec.md`: numerical contract, ports, cycle-by-cycle timing, protocol
-- `rtl/`: `pe.sv`, `delay_line.sv`, `systolic_core.sv`, `sram_sdp.sv` (block RAM), `accel_top.sv` (host port, buffers, controller, accumulate)
+- `rtl/`: `pe.sv`, `delay_line.sv`, `systolic_core.sv`, `sram_sdp.sv` (block RAM), `accel_top.sv` (host port, buffers, controller, accumulate, post-processing)
 - `model/`: `golden.py` (bit-exact NumPy reference), `cycle_model.py` (core timing spec), `accel_model.py` (top-level timing spec), `driver.py` (host driver: address map, tiling, padding)
 - `tb/`: `test_models.py`, `test_accel_model.py` (pytest); `test_pe.py`, `test_core.py`, `test_sram.py`, `test_accel.py` (cocotb); `run_rtl.py` (runner)
 - `syn/`: `run_syn.sh` (one config: yosys → nextpnr ECP5 + xc7 estimate), `sweep.sh` (all configs), `collect.py` (→ `results/syn/summary.{md,json}`)
@@ -195,4 +197,6 @@ wsl -d Ubuntu -- bash -lc "cd ~/ai-acc && bash scripts/run_all.sh"
 wsl -d Ubuntu -- bash -lc "cd ~/ai-acc && RUN_SYN=1 JOBS=1 bash scripts/run_all.sh"   # + synthesis/P&R sweep (takes hours)
 wsl -d Ubuntu -- bash -lc "cd ~/ai-acc && RUN_BENCH=1 bash scripts/run_all.sh"            # + benchmarks of the Phase 7 design (needs results/syn)
 ```
+The MLP demo uses the committed `results/mlp/mlp_digits.npz`. To retrain it, run `python bench/mlp_train.py` with any Python that has scikit-learn (the WSL venv does not). The commands above were checked from a fresh `git clone` of this repository.
+
 The synthesis sweep needs a lot of memory. Each tool is capped at `SYN_MEM_GB` (default 6). Use `JOBS=1` when WSL has 8 GB or less.
