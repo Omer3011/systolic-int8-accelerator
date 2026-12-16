@@ -5,32 +5,32 @@ MUTANT skew_off_by_one: killed -- AssertionError: cycle 11: out_valid 0 != model
 MUTANT deskew_reversed: killed -- AssertionError: cycle 8: out_c [113, 0, 0, 0] != model [0, 0, 0, 0]
 MUTANT valid_from_bottom_left: killed -- AssertionError: cycle 8: out_valid 1 != model 0
 MUTANT sram_write_first: killed -- AssertionError: assert 2694409554 == 1145324612
-MUTANT acc_no_first_clear: killed -- AssertionError: cycle 117: host_rdata 0xffffee7d != model 0x31
-MUTANT acc_no_rmw: killed -- AssertionError: cycle 215: host_rdata 0xfffff505 != model 0xffffae33
-MUTANT drain_mid_short: killed -- AssertionError: cycle 189: core_w_load 1 != model 0
-MUTANT drain_last_short: killed -- AssertionError: cycle 36: busy
-MUTANT weight_order: killed -- AssertionError: cycle 39: host_rdata 0xffffdfd1 != model 0xffffee4c
-MUTANT act_base_stuck: killed -- AssertionError: cycle 215: host_rdata 0xffffb83a != model 0xffffae33
-MUTANT out_base_stuck: killed -- AssertionError: cycle 305: host_rdata 0x0 != model 0xffffb8e4
-MUTANT write_while_busy: killed -- AssertionError: cycle 112: host_rdata 0x10b7 != model 0xa19
+MUTANT acc_no_first_clear: killed -- AssertionError: cycle 119: host_rdata 0xffffee7d != model 0x31
+MUTANT acc_no_rmw: killed -- AssertionError: cycle 218: host_rdata 0xfffff505 != model 0xffffae33
+MUTANT drain_mid_short: killed -- AssertionError: cycle 191: core_w_load 1 != model 0
+MUTANT drain_last_short: killed -- AssertionError: cycle 37: busy
+MUTANT weight_order: killed -- AssertionError: cycle 40: host_rdata 0xffffdfd1 != model 0xffffee4c
+MUTANT act_base_stuck: killed -- AssertionError: cycle 218: host_rdata 0xffffb83a != model 0xffffae33
+MUTANT out_base_stuck: killed -- AssertionError: cycle 309: host_rdata 0x0 != model 0xffffb8e4
+MUTANT write_while_busy: killed -- AssertionError: cycle 113: host_rdata 0x10b7 != model 0xa19
 MUTANT start_while_busy: killed -- AssertionError: cycle 59: perf_cycles 0 != model 15
 MUTANT perf_counts_idle: killed -- AssertionError: cycle 1: perf_cycles 1 != model 0
-MUTANT acc_bank_select: killed -- AssertionError: cycle 39: host_rdata 0xffffde59 != model 0xffffee4c
+MUTANT acc_bank_select: killed -- AssertionError: cycle 40: host_rdata 0xffffde59 != model 0xffffee4c
 MUTANT pe_wrong_bank: killed -- AssertionError: vector 703: got (-128, 1, 1, -5376, 42, -128) expected (-128, 1, 1, 16384, 42, -128)
 MUTANT pe_load_both_banks: killed -- AssertionError: vector 1: got (0, 0, 0, 0, -128, -128) expected (0, 0, 0, 0, -128, 0)
-MUTANT tag_not_early: killed -- AssertionError: cycle 235: host_rdata 0xfffff797 != model 0x33f
+MUTANT tag_not_early: killed -- AssertionError: cycle 238: host_rdata 0xfffff797 != model 0x33f
 MUTANT skew_drops_tag: killed -- AssertionError: cycle 23: out_c [3575, 615, 640, -243] != model [-1418, -3595, 3963, 3051]
-MUTANT no_bank_drain_wait: killed -- AssertionError: cycle 185: core_w_load 1 != model 0
-MUTANT ignore_inflight: killed -- AssertionError: cycle 182: core_w_load 1 != model 0
-MUTANT m1_back_to_back: killed -- AssertionError: cycle 445: core_in_valid 1 != model 0
-MUTANT stream_bank_stuck: killed -- AssertionError: cycle 215: host_rdata 0xffffb83f != model 0xffffae33
+MUTANT no_bank_drain_wait: killed -- AssertionError: cycle 187: core_w_load 1 != model 0
+MUTANT ignore_inflight: killed -- AssertionError: cycle 184: core_w_load 1 != model 0
+MUTANT m1_back_to_back: killed -- AssertionError: cycle 450: core_in_valid 1 != model 0
+MUTANT stream_bank_stuck: killed -- AssertionError: cycle 218: host_rdata 0xffffb83f != model 0xffffae33
 MUTANT pipe_flag_early: killed -- AssertionError: cycle 18: core_in_valid 1 != model 0
-MUTANT pp_no_bias: killed -- AssertionError: cycle 108: host_rdata 0x0 != model 0x1f00000b
-MUTANT pp_truncate: killed -- AssertionError: cycle 1209: host_rdata 0x7f400400 != model 0x7f410400
-MUTANT pp_no_sat18: killed -- AssertionError: cycle 1550: host_rdata 0x8080537f != model 0x7f7f7f7f
-MUTANT pp_relu_ignored: killed -- AssertionError: cycle 108: host_rdata 0x1f00fd0b != model 0x1f00000b
-MUTANT pp_unsigned_mult: killed -- AssertionError: cycle 108: host_rdata 0x1f007f0b != model 0x1f00000b
-MUTANT pp_bias_row_stuck: killed -- AssertionError: cycle 111: host_rdata 0x1f00000b != model 0x21031716
-MUTANT pp_every_k_tile: killed -- AssertionError: cycle 191: out_we 1 != model 0
-MUTANT pp_drain_short: killed -- AssertionError: cycle 36: busy
+MUTANT pp_no_bias: killed -- AssertionError: cycle 109: host_rdata 0x0 != model 0x1f00000b
+MUTANT pp_truncate: killed -- AssertionError: cycle 1213: host_rdata 0x7f400400 != model 0x7f410400
+MUTANT pp_no_sat18: killed -- AssertionError: cycle 1556: host_rdata 0x8080537f != model 0x7f7f7f7f
+MUTANT pp_relu_ignored: killed -- AssertionError: cycle 109: host_rdata 0x1f00fd0b != model 0x1f00000b
+MUTANT pp_unsigned_mult: killed -- AssertionError: cycle 109: host_rdata 0x1f007f0b != model 0x1f00000b
+MUTANT pp_bias_row_stuck: killed -- AssertionError: cycle 112: host_rdata 0x1f00000b != model 0x21031716
+MUTANT pp_every_k_tile: killed -- AssertionError: cycle 194: out_we 1 != model 0
+MUTANT pp_drain_short: killed -- AssertionError: cycle 37: busy
 surviving mutants: 0

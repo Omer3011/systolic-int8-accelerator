@@ -4,4 +4,4 @@
 339285.00ns INFO     cocotb.regression                  mlp_accel.mlp_digits passed
 275205.00ns INFO     cocotb.accel_top                   MLP digits on 12x12: 360 images, accuracy 0.9722, bit-exact with the INT8 reference; 27519 host cycles
 275205.00ns INFO     cocotb.regression                  mlp_accel.mlp_digits passed
-3 passed, 19 deselected in 9.53s
+3 passed, 19 deselected in 78.46s (0:01:18)

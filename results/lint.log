@@ -1,7 +1,7 @@
 == verilator --lint-only -Wall (pe)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.010 MB in 4 C++ files needing 0.000 MB
-- Verilator: Walltime 0.022 s (elab=0.002, cvt=0.002, bld=0.000); cpu 0.020 s on 1 threads; alloced 9.195 MB
+- Verilator: Walltime 0.028 s (elab=0.003, cvt=0.005, bld=0.000); cpu 0.026 s on 1 threads; alloced 9.203 MB
 OK
 == iverilog -g2012 (pe)
 OK
@@ -15,7 +15,7 @@ OK
 == verilator --lint-only -Wall (systolic_core)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.082 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.051 s (elab=0.008, cvt=0.025, bld=0.000); cpu 0.051 s on 1 threads; alloced 10.285 MB
+- Verilator: Walltime 0.060 s (elab=0.010, cvt=0.030, bld=0.000); cpu 0.060 s on 1 threads; alloced 10.289 MB
 OK
 == iverilog -g2012 (systolic_core)
 OK
@@ -35,7 +35,7 @@ OK
 == verilator --lint-only -Wall (sram_sdp)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.010 MB in 4 C++ files needing 0.000 MB
-- Verilator: Walltime 0.019 s (elab=0.002, cvt=0.002, bld=0.000); cpu 0.019 s on 1 threads; alloced 9.191 MB
+- Verilator: Walltime 0.022 s (elab=0.002, cvt=0.002, bld=0.000); cpu 0.022 s on 1 threads; alloced 9.207 MB
 OK
 == iverilog -g2012 (sram_sdp)
 OK
@@ -49,13 +49,13 @@ OK
 == verilator --lint-only -Wall (accel_top)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.227 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.109 s (elab=0.015, cvt=0.072, bld=0.000); cpu 0.109 s on 1 threads; alloced 11.723 MB
+- Verilator: Walltime 0.210 s (elab=0.039, cvt=0.124, bld=0.000); cpu 0.210 s on 1 threads; alloced 11.738 MB
 OK
 == iverilog -g2012 (accel_top)
-rtl/accel_top.sv:411: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
-rtl/accel_top.sv:411: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
-rtl/accel_top.sv:411: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
-rtl/accel_top.sv:411: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/accel_top.sv:415: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/accel_top.sv:415: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/accel_top.sv:415: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
+rtl/accel_top.sv:415: sorry: constant selects in always_* processes are not currently supported (all bits will be included).
 OK
 == yosys read_verilog -sv + hierarchy + proc (accel_top)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
@@ -73,7 +73,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=1 COLS=1 DBUF=1 PIPE_IN=1 POSTPROC=1)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.080 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.046 s (elab=0.007, cvt=0.021, bld=0.000); cpu 0.046 s on 1 threads; alloced 9.527 MB
+- Verilator: Walltime 0.057 s (elab=0.009, cvt=0.026, bld=0.000); cpu 0.057 s on 1 threads; alloced 9.535 MB
 == yosys hierarchy (accel_top ROWS=1 COLS=1 DBUF=1 PIPE_IN=1 POSTPROC=1)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -90,7 +90,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=1 COLS=1 DBUF=0 PIPE_IN=0 POSTPROC=0)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.063 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.045 s (elab=0.007, cvt=0.018, bld=0.000); cpu 0.045 s on 1 threads; alloced 9.434 MB
+- Verilator: Walltime 0.044 s (elab=0.007, cvt=0.018, bld=0.000); cpu 0.044 s on 1 threads; alloced 9.316 MB
 == yosys hierarchy (accel_top ROWS=1 COLS=1 DBUF=0 PIPE_IN=0 POSTPROC=0)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -107,7 +107,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=1 COLS=1 DBUF=1 PIPE_IN=0 POSTPROC=0)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.066 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.045 s (elab=0.009, cvt=0.018, bld=0.000); cpu 0.045 s on 1 threads; alloced 9.430 MB
+- Verilator: Walltime 0.052 s (elab=0.011, cvt=0.021, bld=0.000); cpu 0.052 s on 1 threads; alloced 9.320 MB
 == yosys hierarchy (accel_top ROWS=1 COLS=1 DBUF=1 PIPE_IN=0 POSTPROC=0)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -124,7 +124,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=1 COLS=1 DBUF=0 PIPE_IN=1 POSTPROC=0)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.063 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.047 s (elab=0.009, cvt=0.019, bld=0.000); cpu 0.047 s on 1 threads; alloced 9.434 MB
+- Verilator: Walltime 0.083 s (elab=0.024, cvt=0.024, bld=0.000); cpu 0.083 s on 1 threads; alloced 9.320 MB
 == yosys hierarchy (accel_top ROWS=1 COLS=1 DBUF=0 PIPE_IN=1 POSTPROC=0)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -141,7 +141,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=1 COLS=1 DBUF=1 PIPE_IN=1 POSTPROC=0)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.067 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.043 s (elab=0.007, cvt=0.019, bld=0.000); cpu 0.043 s on 1 threads; alloced 9.430 MB
+- Verilator: Walltime 0.049 s (elab=0.008, cvt=0.018, bld=0.000); cpu 0.049 s on 1 threads; alloced 9.324 MB
 == yosys hierarchy (accel_top ROWS=1 COLS=1 DBUF=1 PIPE_IN=1 POSTPROC=0)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -158,7 +158,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=1 COLS=1 DBUF=0 PIPE_IN=0 POSTPROC=1)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.076 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.046 s (elab=0.007, cvt=0.021, bld=0.000); cpu 0.046 s on 1 threads; alloced 9.461 MB
+- Verilator: Walltime 0.043 s (elab=0.008, cvt=0.019, bld=0.000); cpu 0.043 s on 1 threads; alloced 9.473 MB
 == yosys hierarchy (accel_top ROWS=1 COLS=1 DBUF=0 PIPE_IN=0 POSTPROC=1)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -175,7 +175,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=3 COLS=5 DBUF=1 PIPE_IN=1 POSTPROC=1)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.238 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.090 s (elab=0.015, cvt=0.054, bld=0.000); cpu 0.090 s on 1 threads; alloced 11.758 MB
+- Verilator: Walltime 0.111 s (elab=0.016, cvt=0.075, bld=0.000); cpu 0.111 s on 1 threads; alloced 11.777 MB
 == yosys hierarchy (accel_top ROWS=3 COLS=5 DBUF=1 PIPE_IN=1 POSTPROC=1)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -192,7 +192,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=3 COLS=5 DBUF=0 PIPE_IN=0 POSTPROC=0)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.148 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.072 s (elab=0.012, cvt=0.040, bld=0.000); cpu 0.072 s on 1 threads; alloced 11.020 MB
+- Verilator: Walltime 0.084 s (elab=0.017, cvt=0.043, bld=0.000); cpu 0.084 s on 1 threads; alloced 11.066 MB
 == yosys hierarchy (accel_top ROWS=3 COLS=5 DBUF=0 PIPE_IN=0 POSTPROC=0)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -209,7 +209,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=3 COLS=5 DBUF=1 PIPE_IN=0 POSTPROC=0)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.191 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.079 s (elab=0.012, cvt=0.047, bld=0.000); cpu 0.079 s on 1 threads; alloced 11.281 MB
+- Verilator: Walltime 0.088 s (elab=0.014, cvt=0.049, bld=0.000); cpu 0.088 s on 1 threads; alloced 11.285 MB
 == yosys hierarchy (accel_top ROWS=3 COLS=5 DBUF=1 PIPE_IN=0 POSTPROC=0)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -226,7 +226,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=3 COLS=5 DBUF=0 PIPE_IN=1 POSTPROC=0)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.148 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.078 s (elab=0.014, cvt=0.042, bld=0.000); cpu 0.078 s on 1 threads; alloced 11.074 MB
+- Verilator: Walltime 0.070 s (elab=0.014, cvt=0.038, bld=0.000); cpu 0.070 s on 1 threads; alloced 11.082 MB
 == yosys hierarchy (accel_top ROWS=3 COLS=5 DBUF=0 PIPE_IN=1 POSTPROC=0)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -243,7 +243,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=3 COLS=5 DBUF=1 PIPE_IN=1 POSTPROC=0)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.191 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.084 s (elab=0.012, cvt=0.051, bld=0.000); cpu 0.084 s on 1 threads; alloced 11.289 MB
+- Verilator: Walltime 0.125 s (elab=0.018, cvt=0.077, bld=0.000); cpu 0.125 s on 1 threads; alloced 11.289 MB
 == yosys hierarchy (accel_top ROWS=3 COLS=5 DBUF=1 PIPE_IN=1 POSTPROC=0)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -260,7 +260,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=3 COLS=5 DBUF=0 PIPE_IN=0 POSTPROC=1)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.194 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.088 s (elab=0.016, cvt=0.052, bld=0.000); cpu 0.088 s on 1 threads; alloced 11.402 MB
+- Verilator: Walltime 0.092 s (elab=0.016, cvt=0.053, bld=0.000); cpu 0.092 s on 1 threads; alloced 11.555 MB
 == yosys hierarchy (accel_top ROWS=3 COLS=5 DBUF=0 PIPE_IN=0 POSTPROC=1)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -277,7 +277,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=8 COLS=8 DBUF=1 PIPE_IN=1 POSTPROC=1)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.636 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.280 s (elab=0.039, cvt=0.200, bld=0.000); cpu 0.280 s on 1 threads; alloced 18.152 MB
+- Verilator: Walltime 0.269 s (elab=0.029, cvt=0.202, bld=0.000); cpu 0.269 s on 1 threads; alloced 18.004 MB
 == yosys hierarchy (accel_top ROWS=8 COLS=8 DBUF=1 PIPE_IN=1 POSTPROC=1)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -294,7 +294,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=8 COLS=8 DBUF=0 PIPE_IN=0 POSTPROC=0)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.397 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.172 s (elab=0.025, cvt=0.122, bld=0.000); cpu 0.172 s on 1 threads; alloced 16.340 MB
+- Verilator: Walltime 0.267 s (elab=0.036, cvt=0.182, bld=0.000); cpu 0.267 s on 1 threads; alloced 16.348 MB
 == yosys hierarchy (accel_top ROWS=8 COLS=8 DBUF=0 PIPE_IN=0 POSTPROC=0)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -311,7 +311,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=8 COLS=8 DBUF=1 PIPE_IN=0 POSTPROC=0)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.570 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.204 s (elab=0.029, cvt=0.145, bld=0.000); cpu 0.204 s on 1 threads; alloced 17.301 MB
+- Verilator: Walltime 0.425 s (elab=0.041, cvt=0.341, bld=0.000); cpu 0.425 s on 1 threads; alloced 17.309 MB
 == yosys hierarchy (accel_top ROWS=8 COLS=8 DBUF=1 PIPE_IN=0 POSTPROC=0)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -328,7 +328,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=8 COLS=8 DBUF=0 PIPE_IN=1 POSTPROC=0)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.397 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.168 s (elab=0.024, cvt=0.120, bld=0.000); cpu 0.168 s on 1 threads; alloced 16.359 MB
+- Verilator: Walltime 0.198 s (elab=0.032, cvt=0.138, bld=0.000); cpu 0.198 s on 1 threads; alloced 16.359 MB
 == yosys hierarchy (accel_top ROWS=8 COLS=8 DBUF=0 PIPE_IN=1 POSTPROC=0)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -345,7 +345,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=8 COLS=8 DBUF=1 PIPE_IN=1 POSTPROC=0)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.570 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.187 s (elab=0.025, cvt=0.133, bld=0.000); cpu 0.187 s on 1 threads; alloced 17.328 MB
+- Verilator: Walltime 0.365 s (elab=0.027, cvt=0.301, bld=0.000); cpu 0.365 s on 1 threads; alloced 17.328 MB
 == yosys hierarchy (accel_top ROWS=8 COLS=8 DBUF=1 PIPE_IN=1 POSTPROC=0)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -362,7 +362,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=8 COLS=8 DBUF=0 PIPE_IN=0 POSTPROC=1)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.463 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.179 s (elab=0.026, cvt=0.126, bld=0.000); cpu 0.179 s on 1 threads; alloced 16.988 MB
+- Verilator: Walltime 0.196 s (elab=0.034, cvt=0.134, bld=0.000); cpu 0.196 s on 1 threads; alloced 17.016 MB
 == yosys hierarchy (accel_top ROWS=8 COLS=8 DBUF=0 PIPE_IN=0 POSTPROC=1)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -379,7 +379,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=12 COLS=3 DBUF=1 PIPE_IN=1 POSTPROC=1)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.433 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.148 s (elab=0.026, cvt=0.097, bld=0.000); cpu 0.148 s on 1 threads; alloced 14.434 MB
+- Verilator: Walltime 0.188 s (elab=0.025, cvt=0.125, bld=0.000); cpu 0.188 s on 1 threads; alloced 14.453 MB
 == yosys hierarchy (accel_top ROWS=12 COLS=3 DBUF=1 PIPE_IN=1 POSTPROC=1)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -396,7 +396,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=12 COLS=3 DBUF=0 PIPE_IN=0 POSTPROC=0)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.301 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.114 s (elab=0.019, cvt=0.074, bld=0.000); cpu 0.114 s on 1 threads; alloced 13.531 MB
+- Verilator: Walltime 0.122 s (elab=0.022, cvt=0.076, bld=0.000); cpu 0.122 s on 1 threads; alloced 13.535 MB
 == yosys hierarchy (accel_top ROWS=12 COLS=3 DBUF=0 PIPE_IN=0 POSTPROC=0)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -413,7 +413,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=12 COLS=3 DBUF=1 PIPE_IN=0 POSTPROC=0)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.402 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.131 s (elab=0.020, cvt=0.086, bld=0.000); cpu 0.131 s on 1 threads; alloced 14.117 MB
+- Verilator: Walltime 0.141 s (elab=0.019, cvt=0.095, bld=0.000); cpu 0.141 s on 1 threads; alloced 14.117 MB
 == yosys hierarchy (accel_top ROWS=12 COLS=3 DBUF=1 PIPE_IN=0 POSTPROC=0)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -430,7 +430,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=12 COLS=3 DBUF=0 PIPE_IN=1 POSTPROC=0)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.302 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.125 s (elab=0.023, cvt=0.078, bld=0.000); cpu 0.125 s on 1 threads; alloced 13.418 MB
+- Verilator: Walltime 0.143 s (elab=0.031, cvt=0.089, bld=0.000); cpu 0.143 s on 1 threads; alloced 13.426 MB
 == yosys hierarchy (accel_top ROWS=12 COLS=3 DBUF=0 PIPE_IN=1 POSTPROC=0)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -447,7 +447,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=12 COLS=3 DBUF=1 PIPE_IN=1 POSTPROC=0)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.403 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.143 s (elab=0.022, cvt=0.097, bld=0.000); cpu 0.143 s on 1 threads; alloced 13.961 MB
+- Verilator: Walltime 0.143 s (elab=0.023, cvt=0.091, bld=0.000); cpu 0.143 s on 1 threads; alloced 14.137 MB
 == yosys hierarchy (accel_top ROWS=12 COLS=3 DBUF=1 PIPE_IN=1 POSTPROC=0)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -464,7 +464,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=12 COLS=3 DBUF=0 PIPE_IN=0 POSTPROC=1)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.332 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.131 s (elab=0.020, cvt=0.086, bld=0.000); cpu 0.131 s on 1 threads; alloced 13.840 MB
+- Verilator: Walltime 0.134 s (elab=0.019, cvt=0.086, bld=0.000); cpu 0.134 s on 1 threads; alloced 13.852 MB
 == yosys hierarchy (accel_top ROWS=12 COLS=3 DBUF=0 PIPE_IN=0 POSTPROC=1)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -480,8 +480,8 @@ Warning: Replacing memory \a_q with list of registers. See rtl/systolic_core.sv:
 OK
 == verilator --lint-only -Wall (accel_top ROWS=16 COLS=16 DBUF=1 PIPE_IN=1 POSTPROC=1)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
-- Verilator: Built from 0.105 MB sources in 6 modules, into 2.132 MB in 6 C++ files needing 0.000 MB
-- Verilator: Walltime 1.061 s (elab=0.106, cvt=0.865, bld=0.000); cpu 1.061 s on 1 threads; alloced 42.062 MB
+- Verilator: Built from 0.105 MB sources in 6 modules, into 2.133 MB in 6 C++ files needing 0.000 MB
+- Verilator: Walltime 1.004 s (elab=0.106, cvt=0.822, bld=0.000); cpu 1.002 s on 1 threads; alloced 42.234 MB
 == yosys hierarchy (accel_top ROWS=16 COLS=16 DBUF=1 PIPE_IN=1 POSTPROC=1)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -498,7 +498,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=16 COLS=16 DBUF=0 PIPE_IN=0 POSTPROC=0)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 1.329 MB in 6 C++ files needing 0.000 MB
-- Verilator: Walltime 0.698 s (elab=0.085, cvt=0.557, bld=0.000); cpu 0.698 s on 1 threads; alloced 36.902 MB
+- Verilator: Walltime 0.783 s (elab=0.080, cvt=0.625, bld=0.000); cpu 0.783 s on 1 threads; alloced 36.910 MB
 == yosys hierarchy (accel_top ROWS=16 COLS=16 DBUF=0 PIPE_IN=0 POSTPROC=0)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -515,7 +515,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=16 COLS=16 DBUF=1 PIPE_IN=0 POSTPROC=0)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 2.014 MB in 6 C++ files needing 0.000 MB
-- Verilator: Walltime 0.887 s (elab=0.081, cvt=0.729, bld=0.000); cpu 0.885 s on 1 threads; alloced 40.977 MB
+- Verilator: Walltime 0.911 s (elab=0.082, cvt=0.752, bld=0.000); cpu 0.911 s on 1 threads; alloced 40.957 MB
 == yosys hierarchy (accel_top ROWS=16 COLS=16 DBUF=1 PIPE_IN=0 POSTPROC=0)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -532,7 +532,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=16 COLS=16 DBUF=0 PIPE_IN=1 POSTPROC=0)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 1.330 MB in 6 C++ files needing 0.000 MB
-- Verilator: Walltime 0.743 s (elab=0.095, cvt=0.583, bld=0.000); cpu 0.743 s on 1 threads; alloced 36.918 MB
+- Verilator: Walltime 0.742 s (elab=0.084, cvt=0.606, bld=0.000); cpu 0.737 s on 1 threads; alloced 36.934 MB
 == yosys hierarchy (accel_top ROWS=16 COLS=16 DBUF=0 PIPE_IN=1 POSTPROC=0)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -549,7 +549,7 @@ OK
 == verilator --lint-only -Wall (accel_top ROWS=16 COLS=16 DBUF=1 PIPE_IN=1 POSTPROC=0)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 2.012 MB in 6 C++ files needing 0.000 MB
-- Verilator: Walltime 0.895 s (elab=0.080, cvt=0.736, bld=0.000); cpu 0.895 s on 1 threads; alloced 40.977 MB
+- Verilator: Walltime 0.874 s (elab=0.077, cvt=0.719, bld=0.000); cpu 0.874 s on 1 threads; alloced 41.000 MB
 == yosys hierarchy (accel_top ROWS=16 COLS=16 DBUF=1 PIPE_IN=1 POSTPROC=0)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -565,8 +565,8 @@ Warning: Replacing memory \a_q with list of registers. See rtl/systolic_core.sv:
 OK
 == verilator --lint-only -Wall (accel_top ROWS=16 COLS=16 DBUF=0 PIPE_IN=0 POSTPROC=1)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
-- Verilator: Built from 0.105 MB sources in 6 modules, into 1.448 MB in 6 C++ files needing 0.000 MB
-- Verilator: Walltime 0.745 s (elab=0.097, cvt=0.593, bld=0.000); cpu 0.745 s on 1 threads; alloced 38.004 MB
+- Verilator: Built from 0.105 MB sources in 6 modules, into 1.449 MB in 6 C++ files needing 0.000 MB
+- Verilator: Walltime 0.717 s (elab=0.092, cvt=0.568, bld=0.000); cpu 0.713 s on 1 threads; alloced 38.039 MB
 == yosys hierarchy (accel_top ROWS=16 COLS=16 DBUF=0 PIPE_IN=0 POSTPROC=1)
 Warning: Replacing memory \g_regs.stage with list of registers. See rtl/delay_line.sv:21
 Warning: Replacing memory \sk_a with list of registers. See rtl/systolic_core.sv:54
@@ -583,16 +583,16 @@ OK
 == verilator --lint-only -Wall (pe WBANKS=1, systolic_core 3x5 WBANKS=1)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.010 MB in 4 C++ files needing 0.000 MB
-- Verilator: Walltime 0.019 s (elab=0.002, cvt=0.002, bld=0.000); cpu 0.019 s on 1 threads; alloced 9.191 MB
+- Verilator: Walltime 0.021 s (elab=0.002, cvt=0.003, bld=0.000); cpu 0.021 s on 1 threads; alloced 9.211 MB
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.078 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.051 s (elab=0.009, cvt=0.024, bld=0.000); cpu 0.051 s on 1 threads; alloced 10.102 MB
+- Verilator: Walltime 0.053 s (elab=0.008, cvt=0.027, bld=0.000); cpu 0.053 s on 1 threads; alloced 10.184 MB
 OK
 == verilator --lint-only -Wall (pe WBANKS=2, systolic_core 3x5 WBANKS=2)
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.018 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.020 s (elab=0.002, cvt=0.003, bld=0.000); cpu 0.020 s on 1 threads; alloced 9.238 MB
+- Verilator: Walltime 0.022 s (elab=0.002, cvt=0.003, bld=0.000); cpu 0.022 s on 1 threads; alloced 9.254 MB
 - V e r i l a t i o n   R e p o r t: Verilator 5.032 2025-01-01 rev (Debian 5.032-1)
 - Verilator: Built from 0.105 MB sources in 6 modules, into 0.124 MB in 5 C++ files needing 0.000 MB
-- Verilator: Walltime 0.055 s (elab=0.008, cvt=0.029, bld=0.000); cpu 0.055 s on 1 threads; alloced 10.219 MB
+- Verilator: Walltime 0.060 s (elab=0.008, cvt=0.034, bld=0.000); cpu 0.060 s on 1 threads; alloced 10.219 MB
 OK
