@@ -1,0 +1,29 @@
+{
+ "rows": 4,
+ "cols": 4,
+ "dbuf": true,
+ "pipe_in": true,
+ "postproc": true,
+ "n_test": 360,
+ "batch": 64,
+ "accuracy_rtl": 0.9722222222222222,
+ "bit_exact_hidden": true,
+ "bit_exact_logits": true,
+ "layers": {
+  "layer1": {
+   "jobs": 6,
+   "busy": 46194,
+   "macs": 737280
+  },
+  "layer2": {
+   "jobs": 6,
+   "busy": 8754,
+   "macs": 115200
+  }
+ },
+ "busy_cycles_total": 54948,
+ "host_cycles_total": 74706,
+ "host_writes": 12546,
+ "host_reads": 7212,
+ "macs_total": 852480
+}

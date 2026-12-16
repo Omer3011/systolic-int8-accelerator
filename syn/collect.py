@@ -45,7 +45,7 @@ def crit_path(rep: dict) -> str:
 
 
 def one(d: Path) -> dict:
-    m = re.match(r"accel_(\d+)x(\d+)_(dsp|nodsp)(?:_(d[01]p[01]))?$", d.name)
+    m = re.match(r"accel_(\d+)x(\d+)_(dsp|nodsp)(?:_(d[01]p[01](?:q[01])?))?$", d.name)
     R, C, mode, var = int(m.group(1)), int(m.group(2)), m.group(3), m.group(4)
     row = {"config": d.name, "rows": R, "cols": C, "mode": mode,
            "variant": var or "phase5_v1", "pnr_ok": True}
@@ -89,7 +89,8 @@ def md(rows) -> str:
            "target 100 MHz, buffers 3 x 1024 entries. Fmax is nextpnr's post-route estimate "
            "for the internal clock domain (host I/O pins unconstrained, no LPF). "
            "Config suffix: none = Phase 5 RTL (v1); _d<DBUF>p<PIPE_IN> = Phase 7 RTL with those parameters "
-           "(d0p0 = v1 schedule, d0p1 = + core input register, d1p1 = + double-buffered weights).", "",
+           "(d0p0 = v1 schedule, d0p1 = + core input register, d1p1 = + double-buffered weights); "
+           "q1 = + INT8 post-processing and OUT / BIAS buffers (Phase 8, BIAS_DEPTH 64).", "",
            "| Config | P&R | Fmax MHz (median / best, per-seed) | LUT4+carry cells (TRELLIS_COMB) | FF | DSP (MULT18X18D) | EBR (DP16KD) | IO |",
            "|---|---|---|---|---|---|---|---|"]
     for r in rows:
@@ -122,7 +123,7 @@ def md(rows) -> str:
     for r in rows:
         c = r["xc7_cells"]
         if not c:
-            out.append(f"| {r['config']} | not run (ECP5 synthesis failed first) | | | | | |")
+            out.append(f"| {r['config']} | not run ({'ECP5 synthesis failed first' if r.get('syn_error') else 'ECP5 run stopped before the xc7 step'}) | | | | | |")
             continue
         luts = sum(v for k, v in c.items() if re.fullmatch(r"LUT[1-6]", k))
         ffs = sum(v for k, v in c.items() if re.fullmatch(r"FD[A-Z]*", k))

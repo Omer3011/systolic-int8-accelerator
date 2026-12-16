@@ -23,17 +23,19 @@ from cocotb_common import start_clock_and_reset, sig
 from model.accel_model import AccelModel
 from model.driver import (AccelConfig, CapacityError, plan_gemm, accel_job_cycles, CSR_CTRL, CSR_M,
                           CSR_KT, CSR_NT, CSR_PERF_CYCLES, CSR_PERF_ACTIVE, CSR_ID, CSR_ACT_DEPTH,
-                          CSR_W_DEPTH, CSR_ACC_DEPTH, CSR_FEATURES, ID_MAGIC)
-from model.golden import gemm_int8_int32, rand_int8
+                          CSR_W_DEPTH, CSR_ACC_DEPTH, CSR_FEATURES, ID_MAGIC, PostProc, CSR_PP_CTRL,
+                          CSR_PP_MULT, CSR_PP_SHIFT, CSR_BIAS_DEPTH)
+from model.golden import gemm_int8_int32, rand_int8, postproc
 
-PROBES = ["core_in_valid", "core_w_load", "core_out_valid", "acc_we", "perf_cycles", "perf_active"]
+PROBES = ["core_in_valid", "core_w_load", "core_out_valid", "acc_we", "out_we", "perf_cycles", "perf_active"]
 
 
 def _cfg():
     e = os.environ
     return AccelConfig(int(e["ROWS"]), int(e["COLS"]), int(e["ACT_DEPTH"]),
                        int(e["W_DEPTH"]), int(e["ACC_DEPTH"]),
-                       dbuf=e.get("DBUF", "1") == "1", pipe_in=e.get("PIPE_IN", "1") == "1")
+                       dbuf=e.get("DBUF", "1") == "1", pipe_in=e.get("PIPE_IN", "1") == "1",
+                       postproc=e.get("POSTPROC", "1") == "1", bias_depth=int(e.get("BIAS_DEPTH", "64")))
 
 
 class Host:
@@ -87,8 +89,8 @@ class Host:
                     return
         raise TimeoutError("done never rose")
 
-    async def run_gemm(self, A, W, poll=True, reverse_readout=False):
-        job = plan_gemm(self.cfg, A, W)
+    async def run_gemm(self, A, W, poll=True, reverse_readout=False, bias=None, pp=None):
+        job = plan_gemm(self.cfg, A, W, bias, pp)
         for a, w in job.data_writes + job.csr_writes:
             await self.write(a, w)
         await self.write(*job.start)
@@ -103,6 +105,10 @@ class Host:
         assert np.array_equal(out, gemm_int8_int32(A, W)), f"GEMM mismatch M,K,N={A.shape[0]},{A.shape[1]},{W.shape[1]}"
         assert cyc == job.expected_cycles, f"perf_cycles {cyc} != formula {job.expected_cycles}"
         assert act == job.M * job.Kt * job.Nt
+        if pp is not None:
+            Y = job.assemble_out([await self.read(a) for a in job.out_addrs])
+            exp = postproc(out, np.zeros(W.shape[1], int) if bias is None else bias, pp.mult, pp.pre, pp.post, pp.relu)
+            assert np.array_equal(Y, exp), f"post-processing mismatch {pp}"
         return job, cyc, act
 
 
@@ -126,7 +132,12 @@ async def test_csrs_and_buffer_readback(dut):
     assert await h.read(cfg.csr(CSR_ACT_DEPTH)) == cfg.act_depth
     assert await h.read(cfg.csr(CSR_W_DEPTH)) == cfg.w_depth
     assert await h.read(cfg.csr(CSR_ACC_DEPTH)) == cfg.acc_depth
-    assert await h.read(cfg.csr(CSR_FEATURES)) == (int(cfg.pipe_in) << 1) | int(cfg.dbuf)
+    assert await h.read(cfg.csr(CSR_FEATURES)) == (int(cfg.postproc) << 2) | (int(cfg.pipe_in) << 1) | int(cfg.dbuf)
+    assert await h.read(cfg.csr(CSR_BIAS_DEPTH)) == (cfg.bias_depth if cfg.postproc else 0)
+    for idx, v, kept in ((CSR_PP_CTRL, 0xFFFFFFFF, 1), (CSR_PP_MULT, 0xABCD1234, 0x1234),
+                         (CSR_PP_SHIFT, 0xFFFFFFFF, 0x1F1F)):
+        await h.write(cfg.csr(idx), v)
+        assert await h.read(cfg.csr(idx)) == (kept if cfg.postproc else 0)
     for idx, v in ((CSR_M, 0x1234), (CSR_KT, 7), (CSR_NT, 0xFFFF)):
         await h.write(cfg.csr(idx), 0xABCD0000 | v)   # upper bits ignored
         assert await h.read(cfg.csr(idx)) == v
@@ -289,6 +300,48 @@ async def test_utilization(dut):
         Nt = max(1, min(4, cfg.acc_depth // M, cfg.w_depth // (Kt * R)))
         A, W = rand_int8(rng, (M, Kt * R)), rand_int8(rng, (Kt * R, Nt * C))
         job, cyc, act = await h.run_gemm(A, W)
-        assert cyc == accel_job_cycles(M, Kt, Nt, R, C, cfg.dbuf, cfg.pipe_in)
+        assert cyc == accel_job_cycles(M, Kt, Nt, R, C, cfg.dbuf, cfg.pipe_in, cfg.postproc)
         dut._log.info(f"dbuf={int(cfg.dbuf)} pipe={int(cfg.pipe_in)} R={R} C={C} M={M} K={Kt * R} N={Nt * C}: {cyc} busy cycles, "
                       f"{act} active, utilization {act / cyc:.3f}, MACs/cycle {act * R * C / cyc:.2f}")
+
+
+@cocotb.test()
+async def test_postproc_gemms(dut):
+    """POSTPROC: random GEMMs + INT32 bias + requantize/ReLU/saturate; packed INT8 OUT == golden.
+
+    Covers bias extremes (INT32 wrap), shifts 0..31, saturation at both ends and ReLU;
+    the BIAS buffer is read back and the raw INT32 ACC is still checked in run_gemm.
+    """
+    h = await setup(dut)
+    cfg = h.cfg
+    if not cfg.postproc:
+        dut._log.info("POSTPROC=0: OUT / BIAS views read 0")
+        await h.write(cfg.bias(0, 0), 0x1234)
+        assert await h.read(cfg.bias(0, 0)) == 0 and await h.read(cfg.out(0, 0)) == 0
+        return
+    R, C = cfg.rows, cfg.cols
+    rng = np.random.default_rng(11)
+    n_jobs = max(4, int(os.environ.get("ACCEL_NJOBS", "60")) // 2)
+    done = 0
+    while done < n_jobs:
+        M = int(rng.integers(1, 3 * R + 6))
+        K = int(rng.integers(1, 3 * R + 3))
+        N = int(rng.integers(1, 3 * C + 3))
+        A = rand_int8(rng, (M, K), ["uniform", "extreme", "sparse"][done % 3])
+        W = rand_int8(rng, (K, N), ["uniform", "extreme", "sparse"][done % 3])
+        bias = rng.integers(-(1 << 31), 1 << 31, N) if done % 5 == 0 else rng.integers(-20000, 20000, N)
+        pp = PostProc(int(rng.integers(0, 1 << 16)),
+                      int(rng.integers(0, 32)) if done % 7 == 0 else int(rng.integers(0, 6)),
+                      int(rng.integers(0, 32)) if done % 4 == 0 else int(rng.integers(8, 22)),
+                      bool(done % 3 == 0))
+        try:
+            job, _, _ = await h.run_gemm(A, W, poll=bool(done % 2), bias=bias, pp=pp)
+        except CapacityError:
+            continue
+        bp = np.zeros(job.Nt * C, dtype=np.int64)
+        bp[:N] = bias
+        for n in range(job.Nt):
+            for j in range(C):
+                assert await h.read(cfg.bias(n, j)) == int(bp[n * C + j]) & 0xFFFFFFFF
+        done += 1
+    dut._log.info(f"post-processed GEMMs checked: {done}")

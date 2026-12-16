@@ -1,0 +1,33 @@
+{
+ "dataset": "sklearn load_digits (8x8, 1797 images), stratified 80/20 split, random_state=0",
+ "n_train": 1437,
+ "n_test": 360,
+ "network": "64 -> 32 (ReLU) -> 10, sklearn MLPClassifier, alpha=1e-3",
+ "float_accuracy_test": 0.975,
+ "int8_reference_accuracy_test": 0.9722222222222222,
+ "float_accuracy_train": 1.0,
+ "int8_reference_accuracy_train": 1.0,
+ "int8_float_prediction_agreement_test": 0.9972222222222222,
+ "s_w1": 0.009639664810676967,
+ "s_w2": 0.013824730697927943,
+ "s_h": 0.05051944965779712,
+ "layer1_postproc": {
+  "mult": 50020,
+  "pre": 0,
+  "post": 22,
+  "relu": true,
+  "effective_scale": 0.011925697326660156,
+  "target_scale": 0.011925685151922957,
+  "acc_bound": 38152
+ },
+ "b1q_range": [
+  -806,
+  645
+ ],
+ "b2q_range": [
+  -694,
+  494
+ ],
+ "sklearn": "1.8.0",
+ "numpy": "2.2.6"
+}

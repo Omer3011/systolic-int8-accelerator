@@ -83,19 +83,21 @@ ACCEL_SRC = ["pe.sv", "delay_line.sv", "systolic_core.sv", "sram_sdp.sv", "accel
 
 
 def _variants():
-    """ACCEL_VARIANTS="11,00": (DBUF, PIPE_IN) pairs; 11 = optimized (default RTL), 00 = v1."""
-    return [(int(v[0]), int(v[1])) for v in os.environ.get("ACCEL_VARIANTS", "11,00").split(",")]
+    """ACCEL_VARIANTS="111,000": (DBUF, PIPE_IN, POSTPROC) digits; 111 = default RTL, 000 = v1.
+    A two-digit entry means POSTPROC = 0."""
+    return [(int(v[0]), int(v[1]), int(v[2]) if len(v) > 2 else 0)
+            for v in os.environ.get("ACCEL_VARIANTS", "111,000").split(",")]
 
 
-@pytest.mark.parametrize("dbuf,pipe", _variants(), ids=lambda v: str(v))
+@pytest.mark.parametrize("dbuf,pipe,pp", _variants(), ids=lambda v: str(v))
 @pytest.mark.parametrize("rows,cols", _sizes(), ids=lambda v: str(v))
-def test_accel_rtl(rows, cols, dbuf, pipe):
+def test_accel_rtl(rows, cols, dbuf, pipe, pp):
     depth = int(os.environ.get("ACCEL_DEPTH", "256"))
     p = {"ROWS": rows, "COLS": cols, "ACT_DEPTH": depth, "W_DEPTH": depth, "ACC_DEPTH": depth,
-         "DBUF": dbuf, "PIPE_IN": pipe}
+         "DBUF": dbuf, "PIPE_IN": pipe, "POSTPROC": pp, "BIAS_DEPTH": 16}
     run("accel_top", ACCEL_SRC, "test_accel", params=p,
         env={**p, "ACCEL_NJOBS": os.environ.get("ACCEL_NJOBS", "60")},
-        tag=f"_{rows}x{cols}_d{dbuf}p{pipe}")
+        tag=f"_{rows}x{cols}_d{dbuf}p{pipe}q{pp}")
 
 
 @pytest.mark.parametrize("wbanks", [1, 2])
@@ -117,9 +119,20 @@ def _bench_sizes():
 @pytest.mark.parametrize("rows,cols", _bench_sizes(), ids=lambda v: str(v))
 def test_bench_rtl(rows, cols):
     """Phase 6 benchmark at the synthesized buffer depth (1024); writes results/bench/rtl_RxC.json."""
-    v = os.environ.get("BENCH_VARIANT", "d1p1")          # d<DBUF>p<PIPE_IN>
+    v = os.environ.get("BENCH_VARIANT", "d1p1")          # d<DBUF>p<PIPE_IN>[q<POSTPROC>], no q = 0
     p = {"ROWS": rows, "COLS": cols, "ACT_DEPTH": 1024, "W_DEPTH": 1024, "ACC_DEPTH": 1024,
-         "DBUF": int(v[1]), "PIPE_IN": int(v[3])}
+         "DBUF": int(v[1]), "PIPE_IN": int(v[3]), "POSTPROC": int(v[5]) if len(v) > 5 else 0}
     run("accel_top", ACCEL_SRC, "bench_accel", params=p,
         env={**p, "BENCH_SIZES": os.environ.get("BENCH_SIZES", "64,128,256")},
         tag=f"_{rows}x{cols}_d1024_{v}")
+
+
+@pytest.mark.skipif(os.environ.get("MLP", "0") != "1", reason="MLP demo: set MLP=1")
+@pytest.mark.parametrize("rows,cols", [tuple(int(x) for x in s.split("x"))
+                                       for s in os.environ.get("MLP_ARRAYS", "8x8").split(",")],
+                         ids=lambda v: str(v))
+def test_mlp_rtl(rows, cols):
+    """Phase 8: quantized digits MLP on accel_top (DBUF=1, PIPE_IN=1, POSTPROC=1, 1024-entry buffers)."""
+    p = {"ROWS": rows, "COLS": cols, "ACT_DEPTH": 1024, "W_DEPTH": 1024, "ACC_DEPTH": 1024,
+         "DBUF": 1, "PIPE_IN": 1, "POSTPROC": 1, "BIAS_DEPTH": 64}
+    run("accel_top", ACCEL_SRC, "mlp_accel", params=p, env=p, tag=f"_{rows}x{cols}_mlp")

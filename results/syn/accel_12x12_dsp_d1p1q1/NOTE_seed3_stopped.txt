@@ -1,0 +1,1 @@
+Seed 3 was stopped by hand after ~5 h in the router (overused wires oscillating around 400, not converging; seeds 1-2 finished in ~50 min). Fmax for this config is from seeds 1-2 only.

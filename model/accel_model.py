@@ -16,6 +16,9 @@ Controller: a weight-load engine and an activation-stream engine (spec section 4
     PIPE_IN adds one register stage between the SRAM read data / flags and the core.
 Output side: core row in state s -> ACC read at edge s (plus a capture stage) -> ACC write at edge s+1,
     acc[n*M+m] = (k == 0 ? 0 : acc[n*M+m]) + row   (32-bit wrap)
+POSTPROC (spec 4.5): rows of the last K tile also enter a 5-stage pipeline
+    (capture, bias add, shift+saturate, multiply, round-shift) and are written, clamped
+    and packed as INT8, to the OUT buffer 5 edges after their ACC write.
 """
 from __future__ import annotations
 
@@ -26,7 +29,10 @@ import numpy as np
 from .cycle_model import WSCoreModel
 from .driver import (AccelConfig, REGION_CSR, REGION_ACT, REGION_WGT, REGION_ACC, CSR_CTRL, CSR_M,
                      CSR_KT, CSR_NT, CSR_PERF_CYCLES, CSR_PERF_ACTIVE, CSR_ID, CSR_ACT_DEPTH,
-                     CSR_W_DEPTH, CSR_ACC_DEPTH, CSR_FEATURES, ID_MAGIC, unpack_int8_words)
+                     CSR_W_DEPTH, CSR_ACC_DEPTH, CSR_FEATURES, ID_MAGIC, unpack_int8_words,
+                     pack_int8_words, VIEW_OUT, VIEW_BIAS, CSR_PP_CTRL, CSR_PP_MULT, CSR_PP_SHIFT,
+                     CSR_BIAS_DEPTH, PP_LATENCY)
+from .golden import SAT18_MIN, SAT18_MAX
 
 M16 = 0xFFFF
 M32 = 0xFFFFFFFF
@@ -42,6 +48,7 @@ class AccelOutputs:
     core_w_load: bool
     core_out_valid: bool
     acc_we: bool
+    out_we: bool
     perf_cycles: int
     perf_active: int
 
@@ -63,10 +70,13 @@ class AccelModel:
         self.NB = 2 if cfg.dbuf else 1
         self.pipe = 1 if cfg.pipe_in else 0
         self.drain_mid = max(R + C - 2, 1)
-        self.drain_last = R + C + 1 + self.pipe
+        self.pp = bool(cfg.postproc)
+        self.drain_last = R + C + 1 + self.pipe + (PP_LATENCY if self.pp else 0)
         self.act = _Sram(cfg.act_depth, cfg.act_banks, 1 << cfg.act_bb)
         self.wgt = _Sram(cfg.w_depth, cfg.w_banks, 1 << cfg.w_bb)
         self.acc = _Sram(cfg.acc_depth, cfg.acc_banks, 1 << cfg.acc_bb)
+        self.out = _Sram(cfg.acc_depth, cfg.out_banks, 1 << cfg.out_bb)
+        self.bias = _Sram(cfg.bias_depth, cfg.cols, 1 << cfg.acc_bb)
         self.core = WSCoreModel(R, C, self.NB)
         self.reset()
 
@@ -88,14 +98,19 @@ class AccelModel:
             self.p_a = [0] * (1 << self.cfg.act_bb)
             self.p_w = [0] * (1 << self.cfg.w_bb)
         self.reg_m = self.reg_kt = self.reg_nt = 0
+        self.reg_relu = self.reg_mult = self.reg_shift = 0
         self.perf_cycles = self.perf_active = 0
-        self.out_m = self.out_k = self.out_base = 0
-        self.s1_valid = self.s1_first = False
+        self.out_m = self.out_k = self.out_base = self.out_n = 0
+        self.s1_valid = self.s1_first = self.s1_last = False
+        # post-processing stages q1..q5: (valid, addr, per-column values); data not reset
+        zero = [0] * self.cfg.cols
+        self.q = [(False, 0, zero, zero)] + [(False, 0, zero)] * 4
         self.s1_addr = 0
         self.s1_row = np.zeros(self.cfg.cols, dtype=np.int64)
         self.host_rvalid = False
         self.rd_region = 0
         self.rd_bank = 0
+        self.rd_view = 0
         self.rd_csr = 0
         self.rd_defined = False
 
@@ -116,13 +131,16 @@ class AccelModel:
             rdata = self.rd_csr
         elif not self.rd_defined:
             rdata = None
+        elif self.rd_region == REGION_ACC and self.rd_view in (VIEW_OUT, VIEW_BIAS):
+            mem = self.out if self.rd_view == VIEW_OUT else self.bias
+            rdata = int(mem.rdata[self.rd_bank]) & M32 if self.pp else 0
         else:
             mem = {REGION_ACT: self.act, REGION_WGT: self.wgt, REGION_ACC: self.acc}[self.rd_region]
             rdata = int(mem.rdata[self.rd_bank]) & M32
         return AccelOutputs(
             busy=self.busy, done=self.done, host_rvalid=self.host_rvalid, host_rdata=rdata,
             core_in_valid=self.core_in_valid, core_w_load=self.core_w_load,
-            core_out_valid=self.core.outputs().valid, acc_we=self.s1_valid,
+            core_out_valid=self.core.outputs().valid, acc_we=self.s1_valid, out_we=self.q[4][0],
             perf_cycles=self.perf_cycles, perf_active=self.perf_active)
 
     def _csr_value(self, idx: int) -> int:
@@ -133,7 +151,9 @@ class AccelModel:
             CSR_PERF_CYCLES: self.perf_cycles, CSR_PERF_ACTIVE: self.perf_active,
             CSR_ID: (ID_MAGIC << 16) | ((cfg.cols & 0xFF) << 8) | (cfg.rows & 0xFF),
             CSR_ACT_DEPTH: cfg.act_depth, CSR_W_DEPTH: cfg.w_depth, CSR_ACC_DEPTH: cfg.acc_depth,
-            CSR_FEATURES: (self.pipe << 1) | (self.NB - 1),
+            CSR_FEATURES: (int(self.pp) << 2) | (self.pipe << 1) | (self.NB - 1),
+            CSR_PP_CTRL: self.reg_relu, CSR_PP_MULT: self.reg_mult, CSR_PP_SHIFT: self.reg_shift,
+            CSR_BIAS_DEPTH: cfg.bias_depth if self.pp else 0,
         }.get(idx, 0)
 
     # ---------------------------------------------------------------- edge
@@ -146,6 +166,10 @@ class AccelModel:
         wdata &= M32
         busy = self.busy
         csr_idx = off & 0xF
+        view = (off >> (cfg.off_w - 2)) & 3
+        is_out = region == REGION_ACC and view == VIEW_OUT
+        is_bias = region == REGION_ACC and view == VIEW_BIAS
+        is_acc = region == REGION_ACC and not (is_out or is_bias)
 
         def ent_bank(bb):
             return off >> bb, off & ((1 << bb) - 1)
@@ -165,13 +189,18 @@ class AccelModel:
             act_rd = read(self.act, self.s_on, self.act_base + self.s_cnt)
             wgt_rd = read(self.wgt, self.l_on, self.w_base + (R - 1) - self.l_cnt)
             acc_rd = read(self.acc, core_out.valid, self.out_base + self.out_m)
+            bias_rd = read(self.bias, core_out.valid, self.out_n)
+            out_rd = self.out.rdata
         else:
             e_a, _ = ent_bank(cfg.act_bb)
             e_w, _ = ent_bank(cfg.w_bb)
             e_c, _ = ent_bank(cfg.acc_bb)
+            e_o, _ = ent_bank(cfg.out_bb)
             act_rd = read(self.act, re and region == REGION_ACT, e_a)
             wgt_rd = read(self.wgt, re and region == REGION_WGT, e_w)
-            acc_rd = read(self.acc, re and region == REGION_ACC, e_c)
+            acc_rd = read(self.acc, re and is_acc, e_c)
+            bias_rd = read(self.bias, re and is_bias, e_c)
+            out_rd = read(self.out, re and is_out, e_o)
 
         # ---- SRAM writes: host -> ACT/WGT when idle; RMW pipeline -> ACC
         if we and not busy and region in (REGION_ACT, REGION_WGT):
@@ -179,10 +208,21 @@ class AccelModel:
             e, b = ent_bank(bb)
             if b < mem.banks:
                 mem.mem[e & mem.mask, b] = wdata
+        if we and not busy and is_bias and self.pp:
+            e, b = ent_bank(cfg.acc_bb)
+            if b < C:
+                self.bias.mem[e & self.bias.mask, b] = wdata
+        old = [0] * C if self.s1_first else [to_s32(self.acc.rdata[j]) for j in range(C)]
+        acc_wdata = [to_s32(old[j] + int(self.s1_row[j])) for j in range(C)]
         if self.s1_valid:
-            old = [0] * C if self.s1_first else [to_s32(self.acc.rdata[j]) for j in range(C)]
             for j in range(C):
-                self.acc.mem[self.s1_addr & self.acc.mask, j] = (old[j] + int(self.s1_row[j])) & M32
+                self.acc.mem[self.s1_addr & self.acc.mask, j] = acc_wdata[j] & M32
+        q5v, q5a, q5d = self.q[4]
+        if self.pp and q5v:
+            lo = 0 if self.reg_relu else -128
+            ys = [max(lo, min(127, v)) for v in q5d]
+            for g, w in enumerate(pack_int8_words(ys, cfg.out_banks)):
+                self.out.mem[q5a & self.out.mask, g] = w
 
         # ---- core edge (inputs: registered SRAM outputs, or the PIPE_IN stage)
         a_src, w_src = (self.p_a, self.p_w) if self.pipe else (self.act.rdata, self.wgt.rdata)
@@ -196,11 +236,14 @@ class AccelModel:
         if re:
             n_rd_region = region
             n_rd_bank = {REGION_CSR: 0, REGION_ACT: ent_bank(cfg.act_bb)[1],
-                         REGION_WGT: ent_bank(cfg.w_bb)[1], REGION_ACC: ent_bank(cfg.acc_bb)[1]}[region]
+                         REGION_WGT: ent_bank(cfg.w_bb)[1],
+                         REGION_ACC: ent_bank(cfg.out_bb if is_out else cfg.acc_bb)[1]}[region]
+            n_rd_view = view
             n_rd_csr = self._csr_value(csr_idx)
             n_rd_defined = not busy
         else:
             n_rd_region, n_rd_bank, n_rd_csr, n_rd_defined = self.rd_region, self.rd_bank, self.rd_csr, self.rd_defined
+            n_rd_view = self.rd_view
 
         # ---- CSR registers
         n_m, n_kt, n_nt = self.reg_m, self.reg_kt, self.reg_nt
@@ -211,6 +254,14 @@ class AccelModel:
                 n_kt = wdata & M16
             elif csr_idx == CSR_NT:
                 n_nt = wdata & M16
+        n_relu, n_mult, n_shift = self.reg_relu, self.reg_mult, self.reg_shift
+        if we and region == REGION_CSR and not busy and self.pp:
+            if csr_idx == CSR_PP_CTRL:
+                n_relu = wdata & 1
+            elif csr_idx == CSR_PP_MULT:
+                n_mult = wdata & M16
+            elif csr_idx == CSR_PP_SHIFT:
+                n_shift = wdata & 0x1F1F
 
         # ---- perf counters
         if start_req:
@@ -292,26 +343,43 @@ class AccelModel:
         n_pipe_a, n_pipe_w = list(self.act.rdata), list(self.wgt.rdata)
 
         # ---- output side: row counters + RMW capture stage
-        o_m, o_k, o_base = self.out_m, self.out_k, self.out_base
+        o_m, o_k, o_base, o_n = self.out_m, self.out_k, self.out_base, self.out_n
         if start_req:
-            o_m = o_k = o_base = 0
+            o_m = o_k = o_base = o_n = 0
         elif core_out.valid:
             if self.out_m == ((self.reg_m - 1) & M16):
                 o_m = 0
                 if self.out_k == ((self.reg_kt - 1) & M16):
                     o_k = 0
                     o_base = (self.out_base + self.reg_m) & (cfg.acc_depth - 1)
+                    o_n = (self.out_n + 1) & (cfg.bias_depth - 1)
                 else:
                     o_k = (self.out_k + 1) & M16
             else:
                 o_m = (self.out_m + 1) & M16
         n_s1_valid = core_out.valid
         n_s1_first = self.out_k == 0
+        n_s1_last = self.out_k == ((self.reg_kt - 1) & M16)
+
+        # ---- post-processing pipeline (data registers are unconditional, as in the RTL)
+        pre, post = self.reg_shift & 0x1F, (self.reg_shift >> 8) & 0x1F
+        rnd = (1 << (post - 1)) if post else 0
+        q1, q2, q3, q4, _ = self.q
+        n_q = [(self.s1_valid and self.s1_last, self.s1_addr, acc_wdata,
+                [to_s32(self.bias.rdata[j]) for j in range(C)]),
+               (q1[0], q1[1], [to_s32(x + b) for x, b in zip(q1[2], q1[3])]),
+               (q2[0], q2[1], [max(SAT18_MIN, min(SAT18_MAX, x >> pre)) for x in q2[2]]),
+               (q3[0], q3[1], [t * self.reg_mult for t in q3[2]]),
+               (q4[0], q4[1], [(u + rnd) >> post for u in q4[2]])]
         n_s1_addr = (self.out_base + self.out_m) & (cfg.acc_depth - 1)
         n_s1_row = core_out.c.copy()
 
         # ---- commit
         self.act.rdata, self.wgt.rdata, self.acc.rdata = act_rd, wgt_rd, acc_rd
+        self.out.rdata, self.bias.rdata = out_rd, bias_rd
+        self.reg_relu, self.reg_mult, self.reg_shift = n_relu, n_mult, n_shift
+        self.q = n_q if self.pp else self.q
+        self.out_n, self.s1_last, self.rd_view = o_n, n_s1_last, n_rd_view
         self.host_rvalid, self.rd_region, self.rd_bank = n_rvalid, n_rd_region, n_rd_bank
         self.rd_csr, self.rd_defined = n_rd_csr, n_rd_defined
         self.reg_m, self.reg_kt, self.reg_nt = n_m, n_kt, n_nt

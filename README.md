@@ -12,7 +12,8 @@ A weight-stationary (TPU-v1-style) systolic array for INT8×INT8→INT32 GEMM, w
 | 5 | Synthesis / P&R sweep (ECP5-85F + xc7 estimate) | ✅ 4×4–12×12 routed; 16×16 does not fit (see below) |
 | 6 | Benchmarks: RTL cycle counts, projected throughput, CPU baselines | ✅ 12 GEMMs bit-exact; host cycles match the planner exactly |
 | 7 | Optimizations: core input register stage, weight double-buffering, registered bank select | ✅ utilization 67–87% → 93–99.9% at 256³; Fmax +13–32%; 27/27 mutants killed |
-| 8–9 | MLP demo, docs | next |
+| 8 | INT8 post-processing (bias, requantize, ReLU) in hardware; quantized digits MLP on the RTL | ✅ MLP bit-exact on the RTL at 4×4, 8×8, 12×12; 97.2% accuracy (float 97.5%); 35/35 mutants killed |
+| 9 | Docs | next |
 
 No power numbers are reported: the open-source flow has no power estimator and there is no board. There is no FPGA board, so Fmax is nextpnr's post-route estimate, and accelerator time is a projection: RTL-simulated cycles ÷ that Fmax.
 
@@ -134,6 +135,48 @@ The 12×12 utilization stops at 93% because 256 is padded to 264. Compute throug
 
 ![4x4 wavefront from RTL VCD](docs/waves/core_4x4_wavefront.png)
 
+## INT8 post-processing and MLP demo (Phase 8, `results/mlp/`, `results/syn/summary.md`)
+With `POSTPROC=1`, the result of the last K tile also goes through a 5-stage side pipeline per column (spec §4.5):
+`out = clamp(((sat18((acc + bias) >>> pre) · mult) + round) >>> post, relu ? 0 : −128, 127)`.
+The pipeline taps the accumulator write without changing it, so the array never stalls, the INT32 results stay readable, and the only cost is 5 extra drain cycles per job. Results land in an OUT buffer that packs 4 INT8 per 32-bit word, so reading them costs 4× fewer host reads. A BIAS buffer holds one INT32 bias per column for each N tile. The multiply is 18×16 bits, so it takes one DSP per column, and 12×12 still fits the 156 DSPs. `POSTPROC=0` gives exactly the Phase 7 design.
+
+**Verification:**
+- The register-level model and the RTL run in lock-step with post-processing jobs: random bias, multiplier, shifts and ReLU, plus saturation and extremes. Both the OUT bytes and the INT32 ACC are compared every cycle. Configurations: 4×4, 3×5, 1×4; `dpq` = 111, 000, 001, 110.
+- Eight new injected bugs are all caught: no bias, truncate instead of round, no 18-bit saturation, ReLU ignored, unsigned multiply, bias row stuck, OUT written on every K tile, drain 1 cycle short. That makes 35/35.
+
+**MLP demo.** sklearn `digits`: 8×8 images, 64 → 32 (ReLU) → 10. Stratified 80/20 split, 360 test images (`bench/mlp_train.py`, `model/mlp.py`, `tb/mlp_accel.py`).
+- Per-tensor symmetric INT8 weights; inputs are the raw 0–16 pixels; biases are at accumulator scale.
+- Layer 1 runs entirely on the accelerator: GEMM, bias, requantization (mult 50020, post-shift 22; effective scale within 1.1e-6 relative of the float scale) and ReLU. The host reads back the INT8 hidden layer.
+- Layer 2 runs on the accelerator without post-processing. The host adds the 10 biases and takes the argmax.
+
+| | Test accuracy |
+|---|---|
+| Float (sklearn) | 97.50% |
+| INT8 integer reference (NumPy) | 97.22% (disagrees with float on 1 of 360 images) |
+| RTL, 4×4 / 8×8 / 12×12 | 97.22%: every hidden activation and every logit bit-exact with the reference |
+
+| Array | Accelerator busy cycles (360 images, both layers) | MACs/cycle while busy | Host-port cycles total |
+|---|---|---|---|
+| 4×4 | 54,948 | 15.5 | 74,706 |
+| 8×8 | 14,586 | 58.4 | 33,921 |
+| 12×12 | 7,818 | 109.0 | 27,513 |
+
+All busy-cycle counts equal the spec §4.4 recurrence exactly (asserted per job). 852,480 MACs are padded to array multiples. As in Phase 6, the 32-bit host port dominates end-to-end time.
+
+**Hardware cost** (ECP5-85F, DSP multipliers, Phase 7 design → + post-processing):
+
+| Array | Fmax median MHz | LUT4 cells | FF | DSP | EBR |
+|---|---|---|---|---|---|
+| 4×4 | 90.0 → 77.3 | 2,451 → 6,798 | 2,077 → 2,882 | 16 → 20 | 12 → 18 |
+| 8×8 | 81.3 → 69.6 | 5,761 → 14,275 | 6,341 → 7,826 | 64 → 72 | 24 → 36 |
+| 12×12 | 60.5 → 53.3 | 10,861 → 23,684 | 13,295 → 15,460 | 144 → 156 (all) | 36 → 54 |
+
+- Post-processing costs 12–14% of Fmax and roughly doubles the logic. Most of the logic is the two variable 35-bit shifters per column.
+- At 4×4 and 8×8 the critical path is now inside the new pipeline: the post-shift CSR → the stage-5 rounding shift. Splitting that stage, or decoding the shift amount into a registered mask, should recover most of the Fmax. Not done.
+- At 12×12 the critical path is still the PE multiply-accumulate.
+- 12×12 is from 2 seeds: seed 3 was stopped after ~5 h in the router without converging. The log is kept (`results/syn/accel_12x12_dsp_d1p1q1/`).
+- The LUT-multiplier (nodsp) builds were not run with post-processing.
+
 ## Layout
 - `docs/spec.md`: numerical contract, ports, cycle-by-cycle timing, protocol
 - `rtl/`: `pe.sv`, `delay_line.sv`, `systolic_core.sv`, `sram_sdp.sv` (block RAM), `accel_top.sv` (host port, buffers, controller, accumulate)
@@ -141,6 +184,7 @@ The 12×12 utilization stops at 93% because 256 is padded to 264. Compute throug
 - `tb/`: `test_models.py`, `test_accel_model.py` (pytest); `test_pe.py`, `test_core.py`, `test_sram.py`, `test_accel.py` (cocotb); `run_rtl.py` (runner)
 - `syn/`: `run_syn.sh` (one config: yosys → nextpnr ECP5 + xc7 estimate), `sweep.sh` (all configs), `collect.py` (→ `results/syn/summary.{md,json}`)
 - `bench/`: `cpu_baselines.py` + `gemm_c.c` (CPU baselines), `report.py` (→ `results/bench/summary.{md,json}`, plot); RTL benchmark testbench `tb/bench_accel.py`; blocking planner `model/blocking.py`
+- `model/mlp.py`, `bench/mlp_train.py`, `tb/mlp_accel.py`: quantized MLP, training (needs scikit-learn), RTL demo
 - `scripts/`: `run_all.sh`, `lint.sh`, `mutation_check.sh`, `check_env.sh`, `vcd_wavefront.py`
 - `results/`: logs behind every number above; `env.txt` holds the exact tool versions
 

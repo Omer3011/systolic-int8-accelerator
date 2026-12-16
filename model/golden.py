@@ -76,3 +76,45 @@ def rand_int8(rng: np.random.Generator, shape, mode: str = "uniform") -> np.ndar
         x[rng.random(shape) < 0.7] = 0
         return x
     raise ValueError(mode)
+
+
+# ---------------------------------------------------------------- INT8 post-processing (spec 4.5)
+SAT18_MIN, SAT18_MAX = -(1 << 17), (1 << 17) - 1
+PP_MULT_MAX, PP_SHIFT_MAX = (1 << 16) - 1, 31
+
+
+def postproc(acc: np.ndarray, bias: np.ndarray, mult: int, pre: int, post: int, relu: bool) -> np.ndarray:
+    """Bit-exact INT32 -> INT8 requantization of the accelerator (spec section 4.5).
+
+    acc: (..., N) INT32 results, bias: (N,) INT32 (broadcast over rows).
+        x = wrap32(acc + bias); t = sat18(x >> pre); u = t * mult
+        v = (u + (post ? 2**(post-1) : 0)) >> post;  y = clamp(v, relu ? 0 : -128, 127)
+    >> is an arithmetic (floor) shift, as in the RTL.
+    """
+    if not (0 <= mult <= PP_MULT_MAX and 0 <= pre <= PP_SHIFT_MAX and 0 <= post <= PP_SHIFT_MAX):
+        raise ValueError("post-processing parameter out of range")
+    x = wrap_int32(np.asarray(acc, dtype=np.int64) + np.asarray(bias, dtype=np.int64))
+    t = np.clip(x >> pre, SAT18_MIN, SAT18_MAX)
+    u = t * int(mult)
+    v = (u + ((1 << (post - 1)) if post else 0)) >> post
+    return np.clip(v, 0 if relu else INT8_MIN, INT8_MAX).astype(np.int64)
+
+
+def quant_params(scale: float, acc_bound: int) -> tuple[int, int, int]:
+    """(mult, pre, post) so that postproc approximates y = acc * scale.
+
+    pre is the smallest shift that keeps |acc| <= acc_bound inside 18 bits; mult is
+    then the largest 16-bit value for which mult / 2**(pre+post) ~= scale.
+    """
+    if not 0 < scale < 1 << 16:
+        raise ValueError("scale out of range")
+    pre = 0
+    while (acc_bound >> pre) > SAT18_MAX and pre < PP_SHIFT_MAX:
+        pre += 1
+    post = 0
+    while post < PP_SHIFT_MAX and round(scale * (1 << (pre + post + 1))) <= PP_MULT_MAX:
+        post += 1
+    mult = round(scale * (1 << (pre + post)))
+    if mult < 1:
+        raise ValueError("scale too small for the 31-bit post-shift")
+    return mult, pre, post

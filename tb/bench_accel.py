@@ -35,7 +35,8 @@ CLK_NS = 10
 def _cfg():
     e = os.environ
     return AccelConfig(int(e["ROWS"]), int(e["COLS"]), int(e["ACT_DEPTH"]), int(e["W_DEPTH"]), int(e["ACC_DEPTH"]),
-                       dbuf=e.get("DBUF", "1") == "1", pipe_in=e.get("PIPE_IN", "1") == "1")
+                       dbuf=e.get("DBUF", "1") == "1", pipe_in=e.get("PIPE_IN", "1") == "1",
+                       postproc=e.get("POSTPROC", "0") == "1")
 
 
 def _now():
@@ -107,7 +108,7 @@ async def bench_gemms(dut):
         assert np.array_equal(C, gemm_int8_int32(A, W)), f"GEMM {n}^3 mismatch"
         assert host == predicted, f"host cycles {host} != predicted {predicted}"
         macs = M * K * N
-        row = {"rows": cfg.rows, "cols": cfg.cols, "variant": f"d{int(cfg.dbuf)}p{int(cfg.pipe_in)}", "M": M, "K": K, "N": N, "macs": macs,
+        row = {"rows": cfg.rows, "cols": cfg.cols, "variant": f"d{int(cfg.dbuf)}p{int(cfg.pipe_in)}" + ("q1" if cfg.postproc else ""), "M": M, "K": K, "N": N, "macs": macs,
                "block_shape_mkn": list(shape), "jobs": len(blocks),
                "compute_cycles": compute, "active_cycles": active, "host_cycles": host,
                "utilization_compute": round(macs / (compute * cfg.rows * cfg.cols), 4),

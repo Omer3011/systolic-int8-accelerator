@@ -5,6 +5,8 @@
 // DBUF = 1: double-buffered weights; tile t+1's weights load into the other PE weight bank
 //           while tile t streams (DBUF = 0 reproduces the v1 load/stream/drain schedule).
 // PIPE_IN = 1: one register stage between the buffer read data and the core (Fmax).
+// POSTPROC = 1: rows of the last K tile also go through bias + requantize + ReLU/saturate
+//           (spec 4.5) into a packed INT8 OUT buffer; per-N-tile INT32 bias buffer.
 // Timing contract: docs/spec.md section 4. Executable model: model/accel_model.py
 // (every register here has a counterpart there; the testbench compares them each cycle).
 // Host driver / address map: model/driver.py.
@@ -16,7 +18,9 @@ module accel_top #(
     parameter int ACC_DEPTH = 1024,  // entries of COLS x INT32  (power of two)
     parameter int HOST_AW   = 20,    // word address; top 2 bits select the region
     parameter int DBUF      = 1,     // 1: double-buffered weights
-    parameter int PIPE_IN   = 1      // 1: register stage on the core inputs
+    parameter int PIPE_IN   = 1,     // 1: register stage on the core inputs
+    parameter int POSTPROC  = 1,     // 1: INT8 post-processing pipeline + OUT / BIAS buffers
+    parameter int BIAS_DEPTH = 64    // BIAS entries (one per N tile), power of two
 ) (
     input  logic               clk,
     input  logic               rst,
@@ -46,27 +50,41 @@ module accel_top #(
     localparam int W_AW      = $clog2(W_DEPTH);
     localparam int ACC_AW    = $clog2(ACC_DEPTH);
     localparam int NB        = (DBUF != 0) ? 2 : 1;   // PE weight banks
+    localparam int OUT_BANKS = (COLS * DATA_W + 31) / 32;  // packed INT8 results
+    localparam int OUT_BB    = $clog2(OUT_BANKS);
+    localparam int OUT_PB    = 1 << OUT_BB;
+    localparam int BIAS_AW   = $clog2(BIAS_DEPTH);
+    localparam int PP_LAT    = (POSTPROC != 0) ? 5 : 0;  // post-processing pipeline after the ACC write
     // After a tile's last row is issued: edges until its weight bank may be reloaded.
     // After the last tile: edges until the last ACC write (done rises on that edge).
     localparam int DRAIN_MID  = (ROWS + COLS > 2) ? ROWS + COLS - 2 : 1;
-    localparam int DRAIN_LAST = ROWS + COLS + 1 + PIPE_IN;
+    localparam int DRAIN_LAST = ROWS + COLS + 1 + PIPE_IN + PP_LAT;
 
     localparam logic [1:0] REG_CSR = 2'd0, REG_ACT = 2'd1, REG_WGT = 2'd2, REG_ACC = 2'd3;
     localparam logic [3:0] CSR_CTRL = 4'd0, CSR_M = 4'd1, CSR_KT = 4'd2, CSR_NT = 4'd3,
                            CSR_PERF_CYCLES = 4'd4, CSR_PERF_ACTIVE = 4'd5, CSR_ID = 4'd6,
                            CSR_ACT_DEPTH = 4'd7, CSR_W_DEPTH = 4'd8, CSR_ACC_DEPTH = 4'd9,
-                           CSR_FEATURES = 4'd10;
+                           CSR_FEATURES = 4'd10, CSR_PP_CTRL = 4'd11, CSR_PP_MULT = 4'd12,
+                           CSR_PP_SHIFT = 4'd13, CSR_BIAS_DEPTH = 4'd14;
+    localparam logic [1:0] VIEW_OUT = 2'd1, VIEW_BIAS = 2'd2;  // views of REG_ACC (else ACC)
 
     // ------------------------------------------------------------------ host decode
     logic [1:0]       h_region;
     logic [OFF_W-1:0] h_off;
     assign h_region = host_addr[HOST_AW-1 -: 2];
     assign h_off    = host_addr[OFF_W-1:0];
+    logic             h_is_acc, h_is_out, h_is_bias;
+    assign h_is_out  = h_region == REG_ACC && h_off[OFF_W-1 -: 2] == VIEW_OUT;
+    assign h_is_bias = h_region == REG_ACC && h_off[OFF_W-1 -: 2] == VIEW_BIAS;
+    assign h_is_acc  = h_region == REG_ACC && !h_is_out && !h_is_bias;
 
     // Upper offset bits beyond each buffer's depth are ignored (the driver checks capacity).
     /* verilator lint_off UNUSEDSIGNAL */
     logic [OFF_W-1:0] act_h_ent, wgt_h_ent, acc_h_ent, act_h_bank, wgt_h_bank, acc_h_bank;
+    logic [OFF_W-1:0] out_h_ent, out_h_bank;
     /* verilator lint_on UNUSEDSIGNAL */
+    assign out_h_ent  = h_off >> OUT_BB;
+    assign out_h_bank = h_off & OFF_W'((1 << OUT_BB) - 1);
     assign act_h_ent  = h_off >> ACT_BB;
     assign wgt_h_ent  = h_off >> W_BB;
     assign acc_h_ent  = h_off >> ACC_BB;
@@ -81,16 +99,29 @@ module accel_top #(
     // ------------------------------------------------------------------ CSRs
     logic [CNT_W-1:0] reg_m, reg_kt, reg_nt;
     logic [31:0]      perf_cycles, perf_active;
+    logic             reg_relu;              // post-processing CSRs (stay 0 if POSTPROC = 0)
+    logic [15:0]      reg_mult;
+    logic [4:0]       reg_pre, reg_post;
     always_ff @(posedge clk) begin
         if (rst) begin
-            reg_m  <= '0;
-            reg_kt <= '0;
-            reg_nt <= '0;
+            reg_m    <= '0;
+            reg_kt   <= '0;
+            reg_nt   <= '0;
+            reg_relu <= 1'b0;
+            reg_mult <= '0;
+            reg_pre  <= '0;
+            reg_post <= '0;
         end else if (host_we && !busy && h_region == REG_CSR) begin
             case (h_off[3:0])
                 CSR_M:   reg_m  <= host_wdata[CNT_W-1:0];
                 CSR_KT:  reg_kt <= host_wdata[CNT_W-1:0];
                 CSR_NT:  reg_nt <= host_wdata[CNT_W-1:0];
+                CSR_PP_CTRL:  if (POSTPROC != 0) reg_relu <= host_wdata[0];
+                CSR_PP_MULT:  if (POSTPROC != 0) reg_mult <= host_wdata[15:0];
+                CSR_PP_SHIFT: if (POSTPROC != 0) begin
+                                  reg_pre  <= host_wdata[4:0];
+                                  reg_post <= host_wdata[12:8];
+                              end
                 default: ;
             endcase
         end
@@ -270,6 +301,11 @@ module accel_top #(
     logic [W_PB*32-1:0]   wgt_rdata;
     /* verilator lint_on UNUSEDSIGNAL */
     logic [ACC_PB*32-1:0] acc_rdata;
+    logic [OUT_PB*32-1:0] out_rdata;     // POSTPROC: packed INT8 results (host reads)
+    logic [ACC_PB*32-1:0] bias_rdata;    // POSTPROC: bias row of the N tile on out_c
+    /* verilator lint_off UNUSEDSIGNAL */  // a probe for the testbench when POSTPROC = 0
+    logic                 out_we;        // POSTPROC: OUT write (last pipeline stage)
+    /* verilator lint_on UNUSEDSIGNAL */
 
     logic              act_re, wgt_re, acc_re, acc_we;
     logic [ACT_AW-1:0] act_raddr;
@@ -280,9 +316,10 @@ module accel_top #(
     // Output-side row tracking (consumes core rows in order; independent of the issue side).
     logic [CNT_W-1:0]  out_m, out_k;
     logic [ACC_AW-1:0] out_base;
+    logic [BIAS_AW-1:0] out_n;           // N tile of the row on out_c (selects the bias row)
     logic              core_out_valid;
     logic [COLS*ACC_W-1:0] core_out_c;
-    logic              s1_valid, s1_first;
+    logic              s1_valid, s1_first, s1_last;
     logic [ACC_AW-1:0] s1_addr;
     logic [COLS*ACC_W-1:0] s1_row;
 
@@ -291,7 +328,7 @@ module accel_top #(
     assign act_raddr = busy ? act_base + ACT_AW'(s_cnt) : act_h_ent[ACT_AW-1:0];
     assign wgt_re    = busy ? l_on : (host_re && h_region == REG_WGT);
     assign wgt_raddr = busy ? w_base + W_AW'(ROWS - 1) - W_AW'(l_cnt) : wgt_h_ent[W_AW-1:0];
-    assign acc_re    = busy ? core_out_valid : (host_re && h_region == REG_ACC);
+    assign acc_re    = busy ? core_out_valid : (host_re && h_is_acc);
     assign acc_raddr = busy ? out_base + ACC_AW'(out_m) : acc_h_ent[ACC_AW-1:0];
     assign acc_we    = s1_valid;
 
@@ -331,6 +368,89 @@ module accel_top #(
             end else begin : g_pad
                 assign acc_rdata[b*32 +: 32] = '0;
             end
+        end
+    endgenerate
+
+    // ------------------------------------------------------------------ INT8 post-processing (spec 4.5)
+    // Rows written to ACC on the last K tile (s1_last) also run through
+    //   q1 capture (sum, bias) -> q2 x = sum + bias -> q3 t = sat18(x >>> pre)
+    //   -> q4 u = t * mult -> q5 v = (u + rnd) >>> post -> OUT write of clamp(v) (packed INT8).
+    generate
+        if (POSTPROC != 0) begin : g_pp
+            logic                  q1_v, q2_v, q3_v, q4_v, q5_v;
+            logic [ACC_AW-1:0]     q1_a, q2_a, q3_a, q4_a, q5_a;
+            /* verilator lint_off UNUSEDSIGNAL */  // padding banks beyond OUT_BANKS
+            logic [OUT_PB*32-1:0]  out_wdata;
+            /* verilator lint_on UNUSEDSIGNAL */
+            logic signed [34:0]    rnd;
+            logic signed [16:0]    mult_s;
+            assign rnd    = (reg_post == 5'd0) ? 35'sd0 : (35'sd1 <<< (reg_post - 5'd1));
+            assign mult_s = $signed({1'b0, reg_mult});
+            assign out_we = q5_v;
+            always_ff @(posedge clk) begin
+                if (rst) {q1_v, q2_v, q3_v, q4_v, q5_v} <= '0;
+                else     {q1_v, q2_v, q3_v, q4_v, q5_v} <= {s1_valid && s1_last, q1_v, q2_v, q3_v, q4_v};
+            end
+            always_ff @(posedge clk) {q1_a, q2_a, q3_a, q4_a, q5_a} <= {s1_addr, q1_a, q2_a, q3_a, q4_a};
+            for (b = 0; b < OUT_PB * 4; b++) begin : g_col
+                if (b < COLS) begin : g_on
+                    logic signed [31:0] q1_x, q1_b, q2_x, x_sh;
+                    logic signed [17:0] q3_t;
+                    logic signed [34:0] q4_u, q5_v_d;
+                    logic signed [7:0]  y;
+                    assign x_sh = q2_x >>> reg_pre;
+                    always_ff @(posedge clk) begin  // data only; qualified by q*_v
+                        q1_x   <= acc_wdata[b*ACC_W +: ACC_W];
+                        q1_b   <= bias_rdata[b*32 +: 32];
+                        q2_x   <= q1_x + q1_b;
+                        q3_t   <= (x_sh > 32'sd131071)  ? 18'sd131071 :
+                                  (x_sh < -32'sd131072) ? -18'sd131072 : x_sh[17:0];
+                        q4_u   <= q3_t * mult_s;
+                        q5_v_d <= (q4_u + rnd) >>> reg_post;
+                    end
+                    always_comb begin
+                        if (q5_v_d > 35'sd127)                         y = 8'sd127;
+                        else if (q5_v_d < (reg_relu ? 35'sd0 : -35'sd128)) y = reg_relu ? 8'sd0 : -8'sd128;
+                        else                                           y = q5_v_d[7:0];
+                    end
+                    assign out_wdata[b*8 +: 8] = y;
+                end else begin : g_off
+                    assign out_wdata[b*8 +: 8] = '0;
+                end
+            end
+            for (b = 0; b < OUT_PB; b++) begin : g_out
+                if (b < OUT_BANKS) begin : g_bank
+                    sram_sdp #(.W(32), .DEPTH(ACC_DEPTH)) u_ram (
+                        .clk(clk),
+                        .we(out_we), .waddr(q5_a), .wdata(out_wdata[b*32 +: 32]),
+                        .re(!busy && host_re && h_is_out), .raddr(out_h_ent[ACC_AW-1:0]),
+                        .rdata(out_rdata[b*32 +: 32]));
+                end else begin : g_pad
+                    assign out_rdata[b*32 +: 32] = '0;
+                end
+            end
+            for (b = 0; b < ACC_PB; b++) begin : g_bias
+                if (b < ACC_BANKS) begin : g_bank
+                    sram_sdp #(.W(32), .DEPTH(BIAS_DEPTH)) u_ram (
+                        .clk(clk),
+                        .we(mem_wr_ok && h_is_bias && acc_h_bank == OFF_W'(b)),
+                        .waddr(acc_h_ent[BIAS_AW-1:0]), .wdata(host_wdata),
+                        .re(busy ? core_out_valid : (host_re && h_is_bias)),
+                        .raddr(busy ? out_n : acc_h_ent[BIAS_AW-1:0]),
+                        .rdata(bias_rdata[b*32 +: 32]));
+                end else begin : g_pad
+                    assign bias_rdata[b*32 +: 32] = '0;
+                end
+            end
+        end else begin : g_nopp
+            /* verilator lint_off UNUSEDSIGNAL */
+            logic unused_pp;
+            assign unused_pp = s1_last ^ (^out_n) ^ reg_relu ^ (^reg_mult) ^ (^reg_pre) ^ (^reg_post)
+                               ^ (^out_h_ent) ^ (^out_h_bank);
+            /* verilator lint_on UNUSEDSIGNAL */
+            assign out_rdata  = '0;
+            assign bias_rdata = '0;
+            assign out_we     = 1'b0;
         end
     endgenerate
 
@@ -383,23 +503,28 @@ module accel_top #(
             out_m    <= '0;
             out_k    <= '0;
             out_base <= '0;
+            out_n    <= '0;
             s1_valid <= 1'b0;
             s1_first <= 1'b0;
+            s1_last  <= 1'b0;
             s1_addr  <= '0;
         end else begin
             s1_valid <= core_out_valid;
             s1_first <= (out_k == '0);
+            s1_last  <= (out_k == reg_kt - 1'b1);
             s1_addr  <= out_base + ACC_AW'(out_m);
             if (start_req) begin
                 out_m    <= '0;
                 out_k    <= '0;
                 out_base <= '0;
+                out_n    <= '0;
             end else if (core_out_valid) begin
                 if (out_m == reg_m - 1'b1) begin
                     out_m <= '0;
                     if (out_k == reg_kt - 1'b1) begin
                         out_k    <= '0;
                         out_base <= out_base + ACC_AW'(reg_m);
+                        out_n    <= out_n + 1'b1;
                     end else out_k <= out_k + 1'b1;
                 end else out_m <= out_m + 1'b1;
             end
@@ -409,7 +534,7 @@ module accel_top #(
 
     // ------------------------------------------------------------------ host read path
     logic [31:0] csr_val, rd_csr_q;
-    logic [1:0]  rd_region_q;
+    logic [1:0]  rd_region_q, rd_view_q;
     logic [7:0]  rd_bank_q;
     logic [3:0]  csr_idx;
     assign csr_idx = h_off[3:0];
@@ -425,7 +550,11 @@ module accel_top #(
             CSR_ACT_DEPTH:   csr_val = 32'(ACT_DEPTH);
             CSR_W_DEPTH:     csr_val = 32'(W_DEPTH);
             CSR_ACC_DEPTH:   csr_val = 32'(ACC_DEPTH);
-            CSR_FEATURES:    csr_val = {30'd0, PIPE_IN != 0, DBUF != 0};
+            CSR_FEATURES:    csr_val = {29'd0, POSTPROC != 0, PIPE_IN != 0, DBUF != 0};
+            CSR_PP_CTRL:     csr_val = {31'd0, reg_relu};
+            CSR_PP_MULT:     csr_val = {16'd0, reg_mult};
+            CSR_PP_SHIFT:    csr_val = {19'd0, reg_post, 3'd0, reg_pre};
+            CSR_BIAS_DEPTH:  csr_val = (POSTPROC != 0) ? 32'(BIAS_DEPTH) : 32'd0;
             default:         csr_val = '0;
         endcase
     end
@@ -437,11 +566,12 @@ module accel_top #(
     always_ff @(posedge clk) begin
         if (host_re) begin
             rd_region_q <= h_region;
+            rd_view_q   <= h_is_out ? VIEW_OUT : h_is_bias ? VIEW_BIAS : 2'd0;
             rd_csr_q    <= csr_val;
             case (h_region)
                 REG_ACT: rd_bank_q <= 8'(act_h_bank);
                 REG_WGT: rd_bank_q <= 8'(wgt_h_bank);
-                REG_ACC: rd_bank_q <= 8'(acc_h_bank);
+                REG_ACC: rd_bank_q <= h_is_out ? 8'(out_h_bank) : 8'(acc_h_bank);
                 default: rd_bank_q <= '0;
             endcase
         end
@@ -451,7 +581,9 @@ module accel_top #(
         case (rd_region_q)
             REG_ACT: host_rdata = 32'(act_rdata >> {rd_bank_q, 5'd0});
             REG_WGT: host_rdata = 32'(wgt_rdata >> {rd_bank_q, 5'd0});
-            REG_ACC: host_rdata = 32'(acc_rdata >> {rd_bank_q, 5'd0});
+            REG_ACC: host_rdata = (rd_view_q == VIEW_OUT)  ? 32'(out_rdata  >> {rd_bank_q, 5'd0}) :
+                                  (rd_view_q == VIEW_BIAS) ? 32'(bias_rdata >> {rd_bank_q, 5'd0}) :
+                                                             32'(acc_rdata  >> {rd_bank_q, 5'd0});
             default: host_rdata = rd_csr_q;
         endcase
     end

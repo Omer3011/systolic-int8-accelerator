@@ -23,12 +23,12 @@ mkdir -p results
   if [ $# -eq 0 ]; then
     for RC in 1x1 3x5 8x8 12x3 16x16; do
       R=${RC%x*}; C=${RC#*x}
-      for V in 11 00 10 01; do   # (DBUF, PIPE_IN)
-        D=${V:0:1}; P=${V:1:1}
-        echo "== verilator --lint-only -Wall (accel_top ROWS=$R COLS=$C DBUF=$D PIPE_IN=$P)"
-        verilator --lint-only -Wall -Wno-DECLFILENAME --top-module accel_top -GROWS="$R" -GCOLS="$C" -GDBUF="$D" -GPIPE_IN="$P" "${SRC[@]}"
-        echo "== yosys hierarchy (accel_top ROWS=$R COLS=$C DBUF=$D PIPE_IN=$P)"
-        yosys -q -p "read_verilog -sv ${SRC[*]}; chparam -set ROWS $R -set COLS $C -set DBUF $D -set PIPE_IN $P accel_top; hierarchy -check -top accel_top; proc; check -assert"
+      for V in 111 000 100 010 110 001; do   # (DBUF, PIPE_IN, POSTPROC)
+        D=${V:0:1}; P=${V:1:1}; Q=${V:2:1}
+        echo "== verilator --lint-only -Wall (accel_top ROWS=$R COLS=$C DBUF=$D PIPE_IN=$P POSTPROC=$Q)"
+        verilator --lint-only -Wall -Wno-DECLFILENAME --top-module accel_top -GROWS="$R" -GCOLS="$C" -GDBUF="$D" -GPIPE_IN="$P" -GPOSTPROC="$Q" "${SRC[@]}"
+        echo "== yosys hierarchy (accel_top ROWS=$R COLS=$C DBUF=$D PIPE_IN=$P POSTPROC=$Q)"
+        yosys -q -p "read_verilog -sv ${SRC[*]}; chparam -set ROWS $R -set COLS $C -set DBUF $D -set PIPE_IN $P -set POSTPROC $Q accel_top; hierarchy -check -top accel_top; proc; check -assert"
         echo "OK"
       done
     done
